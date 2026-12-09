@@ -1,6 +1,6 @@
 {
   "name": "my-video-summary",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Turn a video URL into a presentation-style Markdown summary with verified screenshots, GIF clips and Mermaid diagrams. Built on the watch plugin.",
   "author": {
     "name": "MarceloFossRJ"
