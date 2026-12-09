@@ -1,0 +1,21 @@
+{
+  "name": "my-video-summary",
+  "metadata": {
+    "description": "Presentation-style Markdown summaries of videos for Claude Code."
+  },
+  "owner": {
+    "name": "MarceloFossRJ"
+  },
+  "plugins": [
+    {
+      "name": "my-video-summary",
+      "description": "Turn a video URL into a Markdown summary with verified screenshots, GIF clips and Mermaid diagrams.",
+      "author": {
+        "name": "MarceloFossRJ"
+      },
+      "source": "./",
+      "category": "productivity",
+      "homepage": "https://github.com/MarceloFossRJ/my-video-summary"
+    }
+  ]
+}
