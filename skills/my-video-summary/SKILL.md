@@ -35,10 +35,16 @@ Go to [references/setup.md](references/setup.md) and finish it before continuing
 
 Make a fresh **work dir** inside the session scratchpad if the system prompt names one, otherwise `mktemp -d`. Record every path you create from here on: they are the cleanup list for step 7.
 
+First pick the caption track. YouTube labels AI caption tracks in about 20 languages as "original", and watch's automatic choice can then land on the wrong one (e.g. Arabic for an English talk). The helper returns the track for the video's spoken language, or nothing when watch's default is fine:
+
 ```bash
-python3 "$WATCH_DIR/scripts/watch.py" "<url>" [--question "<focus>"] --out-dir "$WORK" \
-  > "$WORK/report.md" 2> "$WORK/report.err"
+SUB_LANG=$(python3 "$SKILL_DIR/scripts/caption_lang.py" "<url>")
+SUB_ARGS=(); [ -n "$SUB_LANG" ] && SUB_ARGS=(--sub-lang "$SUB_LANG")
+python3 "$WATCH_DIR/scripts/watch.py" "<url>" "${SUB_ARGS[@]}" [--question "<focus>"] \
+  --out-dir "$WORK" > "$WORK/report.md" 2> "$WORK/report.err"
 ```
+
+Keep the array form: it works in both bash and zsh, while `${SUB_LANG:+--sub-lang "$SUB_LANG"}` reaches watch as a single argument under zsh and fails.
 
 Redirecting to a file is the point: the report is long and terminal output gets truncated. Read the report header (title, uploader, duration, engine, frame count, transcript source, **Local media**, **Work dir**). On failure, follow watch's own failure handling (its `SKILL.md`, "Transcription and failure handling"); on HTTP 429 caption errors, continue with whatever captions the first pass got.
 
@@ -50,7 +56,7 @@ Done when the report has a title, a duration, and either a transcript or a Gemin
   `python3 "$SKILL_DIR/scripts/transcript.py" "$WORK/report.md" > "$WORK/transcript.txt"`
 - **Gemini engine:** the evidence is the `## Answer (from Gemini)` section; relay it as Gemini's observations.
 
-Captions may arrive in another script or language (e.g. English speech transliterated into Devanagari, or auto-translated to Arabic). Read them as-is; the summary is always written in **English**, and the caption source goes in the evidence notes.
+Check the report's transcript source line. If the caption language doesn't match the spoken language (e.g. `captions (ar, …)` for an English talk), the helper couldn't decide: rerun watch once with `--sub-lang <spoken-language>-orig` (e.g. `en-orig`) before reading. If captions still arrive in another script or language, read them as-is; the summary is always written in **English**, and the caption source goes in the evidence notes.
 
 Then triage the visuals: build one contact sheet of every report frame (`media.py sheet "$WORK/frames-sheet.jpg" --from-report "$WORK/report.md" --cols 8 --width 300`) and view it. Classify the video as **visual** (slides, diagrams, code, UI, demos) or **talking-head**. If it runs longer than about 15 minutes, or the sheet shows slides between camera shots, also run the slide scan in [references/media.md](references/media.md) ("Finding the slides"): watch's fixed frame budget misses most slides in long videos. Read every sheet together with the GRID MAP `sheet` prints. Done when you can map each topic to a timestamp range and know which ranges carry meaningful visuals.
 

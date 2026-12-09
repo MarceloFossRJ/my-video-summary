@@ -85,7 +85,7 @@ Your answers are saved through watch's own `setup.py`, in `~/.config/watch/.env`
 ## How it works
 
 1. `scripts/preflight.py` checks whether watch is installed, whether it has been set up, and which tools are available.
-2. watch's `watch.py` runs and its report is saved to a file in a temporary working folder.
+2. `scripts/caption_lang.py` picks the caption track for the video's spoken language. YouTube marks AI caption tracks in many languages as "original", and watch's automatic choice can then pick the wrong one. watch's `watch.py` then runs, and its report is saved to a file in a temporary working folder.
 3. `scripts/transcript.py` merges the repeated lines of auto-captions into readable 30-second blocks.
 4. `scripts/media.py` does all the image work:
    - `sheet`: review sheets, with a printed grid map of the time and file behind each tile
