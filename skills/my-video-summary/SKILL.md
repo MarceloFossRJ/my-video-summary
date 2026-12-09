@@ -56,7 +56,7 @@ Then triage the visuals: build one contact sheet of every report frame (`media.p
 
 ### 4. Plan the summary
 
-Outline the sections from [references/template.md](references/template.md), with a timestamp for every topic. For each topic, decide its media using the rules in [references/media.md](references/media.md). Done when every planned image has a timestamp and every planned diagram has a named flow.
+Outline the sections from [references/template.md](references/template.md), with a timestamp for every topic. Decide the topic order now, using the template's "Order of topics" rule (video order, or grouped by theme for long lists that jump between themes). For each topic, decide its media using the rules in [references/media.md](references/media.md). Done when every planned image has a timestamp and every planned diagram has a named flow.
 
 ### 5. Produce media
 
