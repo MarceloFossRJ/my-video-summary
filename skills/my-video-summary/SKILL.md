@@ -52,7 +52,7 @@ Done when the report has a title, a duration, and either a transcript or a Gemin
 
 Captions may arrive in another script or language (e.g. English speech transliterated into Devanagari, or auto-translated to Arabic). Read them as-is; the summary is always written in **English**, and the caption source goes in the evidence notes.
 
-Then triage the visuals: build one contact sheet of every report frame (`media.py sheet "$WORK/frames-sheet.jpg" --from-report "$WORK/report.md" --cols 8 --width 300`) and view it. Classify the video as **visual** (slides, diagrams, code, UI, demos) or **talking-head**. Done when you can map each topic to a timestamp range and know which ranges carry meaningful visuals.
+Then triage the visuals: build one contact sheet of every report frame (`media.py sheet "$WORK/frames-sheet.jpg" --from-report "$WORK/report.md" --cols 8 --width 300`) and view it. Classify the video as **visual** (slides, diagrams, code, UI, demos) or **talking-head**. If it runs longer than about 15 minutes, or the sheet shows slides between camera shots, also run the slide scan in [references/media.md](references/media.md) ("Finding the slides"): watch's fixed frame budget misses most slides in long videos. Read every sheet together with the GRID MAP `sheet` prints. Done when you can map each topic to a timestamp range and know which ranges carry meaningful visuals.
 
 ### 4. Plan the summary
 

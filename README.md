@@ -87,7 +87,11 @@ Your answers are saved through watch's own `setup.py`, in `~/.config/watch/.env`
 1. `scripts/preflight.py` checks whether watch is installed, whether it has been set up, and which tools are available.
 2. watch's `watch.py` runs and its report is saved to a file in a temporary working folder.
 3. `scripts/transcript.py` merges the repeated lines of auto-captions into readable 30-second blocks.
-4. `scripts/media.py` makes the review sheets, full-size screenshots, and GIFs that stay under 1 MB.
+4. `scripts/media.py` does all the image work:
+   - `sheet`: review sheets, with a printed grid map of the time and file behind each tile
+   - `slides`: finds every slide segment in long videos by frame brightness
+   - `still`: full-size screenshots
+   - `gif`: GIFs that stay under 1 MB, with `--crop` to keep only the slide panel in picture-in-picture videos
 5. Claude views every screenshot and retakes any that are blank or caught mid-animation. Then it writes the summary, checks that every image link points to a real file, and deletes the working folder.
 
 ## Privacy
