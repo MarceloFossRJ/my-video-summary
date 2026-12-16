@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Look up the video ID and the caption track for a video source.
 
-Usage: video_info.py SOURCE
+Usage: video_info.py SOURCE [--save-meta FILE]
 
 SOURCE is a URL yt-dlp supports, or a local video path. Prints two lines on
 stdout, read by SKILL.md step 2:
@@ -10,7 +10,17 @@ stdout, read by SKILL.md step 2:
   sub_lang=<track>  value for watch's `--sub-lang` (e.g. `en-orig`), or empty
                     when watch's default (`auto`) is fine
 
-Reasons go to stderr. Always exits 0, so a failure here never blocks a run.
+With --save-meta FILE, also writes the front matter's metadata as JSON
+(see docs/specs/front-matter/spec.md), from the same yt-dlp call:
+
+  {"title", "channel", "upload_date", "source", "description"}
+
+source is yt-dlp's webpage_url, else the URL as given, else a local file's
+name (never its path). Other keys are null when unknown. The file is always
+written, also when metadata fails.
+
+Reasons go to stderr. Always exits 0 for any SOURCE, so a failure here
+(including one writing FILE) never blocks a run.
 
 Video ID: yt-dlp's `id` field. When the metadata lookup fails (offline,
 HTTP 429), a YouTube URL's ID is read from the URL itself and any other URL
@@ -27,6 +37,7 @@ video's language in yt-dlp metadata: YouTube's own speech recognition.
 
 Stdlib only; needs yt-dlp on PATH for URLs.
 """
+import argparse
 import json
 import os
 import re
@@ -113,14 +124,34 @@ def emit(video_id, sub_lang):
     print(f"sub_lang={sub_lang or ''}")
 
 
+def save_meta(path, info, source):
+    """Write the fields the front matter needs as JSON to path."""
+    info = info or {}
+    meta = {
+        "title": info.get("title"),
+        "channel": info.get("channel") or info.get("uploader"),
+        "upload_date": info.get("upload_date"),
+        "source": info.get("webpage_url") or source,
+        "description": info.get("description"),
+    }
+    try:
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(meta, fh, ensure_ascii=False, indent=2)
+    except OSError as exc:  # never block the run
+        note(f"could not save metadata to {path} ({exc.strerror})")
+
+
 def main():
-    if len(sys.argv) != 2:
-        print(__doc__.strip().splitlines()[2], file=sys.stderr)  # usage line
-        return
-    source = sys.argv[1]
+    ap = argparse.ArgumentParser(description="Print the video ID and caption track for SOURCE.")
+    ap.add_argument("source")
+    ap.add_argument("--save-meta", metavar="FILE", help="also write the front matter's metadata as JSON")
+    args = ap.parse_args()
+    source = args.source
     if os.path.isfile(source):  # a local file: no host, no network
         note("local file; using its name as the video ID")
         emit(os.path.splitext(os.path.basename(source))[0], None)
+        if args.save_meta:
+            save_meta(args.save_meta, None, os.path.basename(source))  # never the full path
         return
     url = source if "://" in source else f"https://{source}"
     is_youtube = bool(YOUTUBE.match(url))
@@ -135,6 +166,8 @@ def main():
         note(reason)
     candidates = [(info or {}).get("id"), youtube_id(url) if is_youtube else "", last_segment(url)]
     emit(next((c for c in candidates if c), ""), sub_lang)
+    if args.save_meta:
+        save_meta(args.save_meta, info, url)
 
 
 if __name__ == "__main__":
