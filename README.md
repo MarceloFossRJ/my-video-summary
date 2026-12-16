@@ -23,7 +23,25 @@ It's built on the [watch](https://github.com/bradautomates/claude-video) plugin,
 
 Asset names carry the video ID, the topic and the video time they were taken from, so assets from different summaries never collide when you copy them into one folder, such as an Obsidian attachments folder.
 
+Every summary opens with a YAML front matter block, so it drops straight into an Obsidian vault or a Jekyll site:
+
+```yaml
+---
+title: "Don't Attend a Backend Interview Before Watching This Video"
+source: "https://www.youtube.com/watch?v=PsM_4WTuI8Y"
+author:
+  - "[[Cloud X Berry]]"
+published: 2026-07-23
+created: 2026-12-16
+description: "In this video, Cloud x Berry breaks down 10 essential backend concepts every developer should understand. …"
+tags:
+---
+```
+
+The author is the video's channel, as an Obsidian link. The description is the video's own summary when it has one, otherwise Claude writes it, in one line of at most 400 characters. `tags` is left empty for you to fill in.
+
 Each summary has these sections:
+- **Front matter:** the YAML block shown above.
 - **Header:** title, channel, length and source link, plus the focus if you gave one.
 - **Overview:** what the video is and its main point.
 - **Contents:** a table of the topics with their timestamps.
@@ -87,14 +105,15 @@ Your answers are saved through watch's own `setup.py`, in `~/.config/watch/.env`
 ## How it works
 
 1. `scripts/preflight.py` checks whether watch is installed, whether it has been set up, and which tools are available.
-2. `scripts/video_info.py` looks up the video ID (used to name the images) and picks the caption track for the video's spoken language. YouTube marks AI caption tracks in many languages as "original", and watch's automatic choice can then pick the wrong one. watch's `watch.py` then runs, and its report is saved to a file in a temporary working folder.
+2. `scripts/video_info.py` looks up the video ID (used to name the images), saves the metadata the front matter needs, and picks the caption track for the video's spoken language. YouTube marks AI caption tracks in many languages as "original", and watch's automatic choice can then pick the wrong one. watch's `watch.py` then runs, and its report is saved to a file in a temporary working folder.
 3. `scripts/transcript.py` merges the repeated lines of auto-captions into readable 30-second blocks.
 4. `scripts/media.py` does all the image work:
    - `sheet`: review sheets, with a printed grid map of the time and file behind each tile
    - `slides`: finds every slide segment in long videos by frame brightness
    - `still`: full-size screenshots
    - `gif`: GIFs that stay under 1 MB, with `--crop` to keep only the slide panel in picture-in-picture videos
-5. Claude views every screenshot, retakes any that are blank or caught mid-animation, and drops duplicates: two stills of the same slide, or a still that only repeats a GIF. Then it writes the summary, checks that every image link points to a real file, and deletes the working folder.
+5. Claude views every screenshot, retakes any that are blank or caught mid-animation, and drops duplicates: two stills of the same slide, or a still that only repeats a GIF. Then it writes the summary.
+6. `scripts/frontmatter.py` puts the front matter at the top of the summary, from the saved metadata and the description Claude chose. Claude then checks that the block is there and every image link points to a real file, and deletes the working folder.
 
 ## Privacy
 

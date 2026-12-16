@@ -35,10 +35,10 @@ Go to [references/setup.md](references/setup.md) and finish it before continuing
 
 Make a fresh **work dir** inside the session scratchpad if the system prompt names one, otherwise `mktemp -d`. Record every path you create from here on: they are the cleanup list for step 7.
 
-First look up the video: `video_info.py` prints `video_id=…` and `sub_lang=…`. Write down the **video ID**: step 5 names every asset with it. `sub_lang` is the caption track for the video's spoken language, or empty when watch's default is fine. YouTube labels AI caption tracks in about 20 languages as "original", and watch's automatic choice can then land on the wrong one (e.g. Arabic for an English talk):
+First look up the video: `video_info.py` prints `video_id=…` and `sub_lang=…`, and saves the video's metadata for the front matter to `$WORK/meta.json` (step 6). Write down the **video ID**: step 5 names every asset with it. `sub_lang` is the caption track for the video's spoken language, or empty when watch's default is fine. YouTube labels AI caption tracks in about 20 languages as "original", and watch's automatic choice can then land on the wrong one (e.g. Arabic for an English talk):
 
 ```bash
-INFO=$(python3 "$SKILL_DIR/scripts/video_info.py" "<url>")
+INFO=$(python3 "$SKILL_DIR/scripts/video_info.py" "<url>" --save-meta "$WORK/meta.json")
 VIDEO_ID=$(printf '%s\n' "$INFO" | sed -n 's/^video_id=//p')
 SUB_LANG=$(printf '%s\n' "$INFO" | sed -n 's/^sub_lang=//p')
 echo "video_id=$VIDEO_ID"
@@ -75,10 +75,21 @@ Follow [references/media.md](references/media.md): extract, **verify by eye**, r
 
 Choose the output folder `<out>/<slug>/`, where slug is the kebab-cased title (ASCII, at most 60 characters). If it already exists, ask once: overwrite, or write to `<slug>-2/` (the next free number). If there's no answer, use the next free number. Write `<slug>-summary.md` following [references/template.md](references/template.md).
 
-Done when every `![...](assets/...)` link in the file points to an existing file:
+Then add the **front matter**. First choose the **description**: read the video description in `$WORK/meta.json`. If its first paragraph is a real account of the content (not links, sponsors, timestamps or calls to action), use that paragraph; otherwise, or when there is none, write one in English. Save it to `$WORK/description.txt` with the Write tool, not `echo`, because quotes and `$` in the text would break the command. Then run:
 
 ```bash
-cd "<out>/<slug>" && grep -o '](assets/[^)]*)' *-summary.md | sed 's/](\(.*\))/\1/' | while read f; do [ -f "$f" ] || echo "MISSING $f"; done
+python3 "$SKILL_DIR/scripts/frontmatter.py" "<out>/<slug>/<slug>-summary.md" \
+  --meta "$WORK/meta.json" --description "$WORK/description.txt" --report "$WORK/report.md"
+```
+
+It fills every key, cuts the description to one line of at most 400 characters, and puts the block at the top of the file, replacing any block already there. On exit 2 it prints one line naming the problem (for example an empty description) and leaves the file untouched: fix it and run it again.
+
+Done when the file opens with the front matter block holding all seven keys, and every `![...](assets/...)` link in it points to an existing file:
+
+```bash
+cd "<out>/<slug>" && head -n 1 *-summary.md | grep -qx -- '---' || echo "NO FRONT MATTER"
+for k in title source author published created description tags; do grep -q "^$k:" *-summary.md || echo "NO KEY $k"; done
+grep -o '](assets/[^)]*)' *-summary.md | sed 's/](\(.*\))/\1/' | while read f; do [ -f "$f" ] || echo "MISSING $f"; done
 ```
 
 No output means pass. Then delete any asset the `.md` doesn't reference:

@@ -1,6 +1,6 @@
 # Summary template
 
-Every summary has these sections, in this order. Write in English, with tables for parallel facts and `(M:SS)` timestamps on every topic heading.
+The file opens with a front matter block (title, source, author, dates, description, tags). `frontmatter.py` adds it in step 6 of `SKILL.md`; never write it by hand. Below it, every summary has these sections, in this order. Write in English, with tables for parallel facts and `(M:SS)` timestamps on every topic heading.
 
 ````markdown
 # <Video title>
