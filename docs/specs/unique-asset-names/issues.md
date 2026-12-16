@@ -55,6 +55,7 @@ Rename `scripts/caption_lang.py` to `scripts/video_info.py` (`git mv`, to keep h
   - Stills step 4: add the duplicate rule (same slide as another still; repeats a neighbouring GIF).
   - Note that a retake produces a new name and the old file is swept in step 6.
 - `README.md`: update the example tree and "How it works" step 2.
+- `AGENTS.md`: its example of a helper that never blocks names `caption_lang.py`; point it at `video_info.py`.
 - Check that `references/template.md`'s alt-text example (`assets/05-race-condition.gif`) is updated to the new format.
 
 **Done when:** `grep -rn caption_lang` finds nothing outside git history, and every command in the docs matches the scripts' new CLI.
