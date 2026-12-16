@@ -12,15 +12,18 @@ Rename `scripts/caption_lang.py` to `scripts/video_info.py` (`git mv`, to keep h
 
 - Print `video_id=<id>` and `sub_lang=<track or empty>` on stdout. Keep reasons on stderr and the always-exit-0 rule.
 - Fetch yt-dlp metadata for any URL; keep the `-orig` caption logic for YouTube only.
-- ID source, in order: yt-dlp `id` → YouTube ID parsed from the URL → last URL path segment. A local path uses its file stem and skips the network.
+- ID source, in order: yt-dlp `id` → YouTube ID parsed from the URL → last URL path segment → `video`. A SOURCE that exists on disk uses its file stem and skips the network; a URL without a scheme is treated as `https://`.
 - Apply the cleanup rule (`[A-Za-z0-9_-]`, others → `-`, max 32 characters).
 - Update the module docstring and the stderr tag (`[video_info]`).
+- Update every reference to the old name in the same change, so the skill keeps working: `SKILL.md` step 2 (read both values, record the video ID), README "How it works" step 2, `AGENTS.md`.
+- Tests: `tests/test_video_info.py`, stdlib `unittest`, driving the script as a command with a stub `yt-dlp` on `PATH`.
 
 **Done when:**
 - `video_info.py https://www.youtube.com/watch?v=dQw4w9WgXcQ` prints `video_id=dQw4w9WgXcQ`.
 - With yt-dlp forced to fail (e.g. `PATH` without it), YouTube URLs still give the right ID; `youtu.be/`, `shorts/`, `embed/` and `live/` forms all parse.
-- `video_info.py "/tmp/My Talk (final).mp4"` prints `video_id=My-Talk--final-` and `sub_lang=`.
+- For an existing file `"/tmp/My Talk (final).mp4"`, `video_info.py` prints `video_id=My-Talk--final-` and `sub_lang=`.
 - The caption-track choice for a known multi-`-orig` video is unchanged from `caption_lang.py`.
+- `grep -rn caption_lang` finds it only in this spec and its issues.
 
 ---
 
@@ -47,18 +50,16 @@ Rename `scripts/caption_lang.py` to `scripts/video_info.py` (`git mv`, to keep h
 
 **Blocked by:** #1, #2
 
-- `SKILL.md` step 2: replace the `caption_lang.py` block with one that reads `video_id` and `sub_lang` from `video_info.py` (keep the bash/zsh-safe array form for `--sub-lang`). Record `VIDEO_ID` for step 5.
 - `SKILL.md` step 6: the missing-file and unreferenced-asset checks still work with the new names; confirm, don't change, unless they break.
 - `references/media.md`:
   - Stills step 2 and the GIFs section: new commands with `--id "$VIDEO_ID"` and a stem; describe the name format.
   - Stills step 3: the review-sheet glob still matches (`assets/*.jpg`).
   - Stills step 4: add the duplicate rule (same slide as another still; repeats a neighbouring GIF).
   - Note that a retake produces a new name and the old file is swept in step 6.
-- `README.md`: update the example tree and "How it works" step 2.
-- `AGENTS.md`: its example of a helper that never blocks names `caption_lang.py`; point it at `video_info.py`.
+- `README.md`: update the example tree.
 - Check that `references/template.md`'s alt-text example (`assets/05-race-condition.gif`) is updated to the new format.
 
-**Done when:** `grep -rn caption_lang` finds nothing outside git history, and every command in the docs matches the scripts' new CLI.
+**Done when:** every command in the docs matches the scripts' new CLI.
 
 ---
 

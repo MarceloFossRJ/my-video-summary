@@ -1,29 +1,44 @@
 #!/usr/bin/env python3
-"""Pick the caption track to request from watch, for YouTube videos.
+"""Look up the video ID and the caption track for a video source.
 
-Usage: caption_lang.py URL
+Usage: video_info.py SOURCE
 
-Prints one line on stdout: the value to pass as watch's `--sub-lang`
-(e.g. `en-orig`), or nothing when watch's default (`auto`) is fine.
+SOURCE is a URL yt-dlp supports, or a local video path. Prints two lines on
+stdout, read by SKILL.md step 2:
+
+  video_id=<id>     prefix for asset file names (see GLOSSARY.md, "Video ID")
+  sub_lang=<track>  value for watch's `--sub-lang` (e.g. `en-orig`), or empty
+                    when watch's default (`auto`) is fine
+
 Reasons go to stderr. Always exits 0, so a failure here never blocks a run.
 
-Why: YouTube now lists AI caption tracks in ~20 languages and marks each one
-"-orig". watch 0.3.x, in auto mode, then takes the alphabetically first
-"-orig" track (often `ar-orig`) instead of the video's spoken language.
-This script reads the video's language from yt-dlp metadata and returns the
-matching `<lang>-orig` track: YouTube's own speech recognition of the audio.
-Stdlib only; needs yt-dlp on PATH.
+Video ID: yt-dlp's `id` field. When the metadata lookup fails (offline,
+HTTP 429), a YouTube URL's ID is read from the URL itself and any other URL
+uses its last path segment; with nothing usable, the ID is "video". A
+SOURCE without a scheme is treated as https. An existing local file uses its
+file name without the extension, with no network call. Every ID is cleaned for file names: [A-Za-z0-9_-]
+kept, other characters become "-", at most 32 characters.
+
+Caption track (YouTube only): YouTube lists AI caption tracks in ~20
+languages and marks each one "-orig". watch 0.3.x, in auto mode, then takes
+the alphabetically first "-orig" track (often `ar-orig`) instead of the
+video's spoken language. This picks the `<lang>-orig` track matching the
+video's language in yt-dlp metadata: YouTube's own speech recognition.
+
+Stdlib only; needs yt-dlp on PATH for URLs.
 """
 import json
+import os
 import re
 import subprocess
 import sys
+import urllib.parse
 
 YOUTUBE = re.compile(r"^https?://([a-z0-9-]+\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com)/", re.I)
 
 
 def note(msg):
-    print(f"[caption_lang] {msg}", file=sys.stderr)
+    print(f"[video_info] {msg}", file=sys.stderr)
 
 
 def choose(info):
@@ -47,27 +62,79 @@ def choose(info):
     return None, f"video language {lang} has no matching '-orig' track among {len(origs)}; leaving auto"
 
 
-def main():
-    if len(sys.argv) != 2:
-        print(__doc__.strip().splitlines()[2], file=sys.stderr)
-        return
-    url = sys.argv[1]
-    if not YOUTUBE.match(url):
-        note("not a YouTube URL; leaving auto")
-        return
+FALLBACK_ID = "video"  # when no source yields an ID, so asset names are never malformed
+
+
+def clean_id(raw):
+    """Make an ID safe in a file name: keep [A-Za-z0-9_-], others become "-", max 32 characters."""
+    return re.sub(r"[^A-Za-z0-9_-]", "-", raw)[:32]
+
+
+def path_segments(parts):
+    """The non-empty path segments of a parsed URL."""
+    return [seg for seg in parts.path.split("/") if seg]
+
+
+def youtube_id(url):
+    """The video ID written in a YouTube URL, or "" when there is none."""
+    parts = urllib.parse.urlparse(url)
+    query = urllib.parse.parse_qs(parts.query).get("v", [""])[0]
+    if query:
+        return query
+    segs = path_segments(parts)
+    if parts.netloc.lower().endswith("youtu.be") and segs:
+        return segs[0]
+    if len(segs) >= 2 and segs[0] in ("shorts", "embed", "live", "v"):
+        return segs[1]
+    return ""
+
+
+def last_segment(url):
+    """The last path segment of url, percent-decoded, or "" when the path is empty."""
+    segs = path_segments(urllib.parse.urlparse(url))
+    return urllib.parse.unquote(segs[-1]) if segs else ""
+
+
+def metadata(url):
+    """yt-dlp's metadata for url, or None when the lookup fails."""
     try:
         out = subprocess.run(
             ["yt-dlp", "--no-warnings", "--skip-download", "--no-playlist", "-J", url],
             capture_output=True, text=True, timeout=120,
         )
-        info = json.loads(out.stdout)
-    except Exception as exc:  # network, 429, missing yt-dlp: fall back to watch's default
-        note(f"metadata lookup failed ({str(exc)[:120]}); leaving auto")
+        return json.loads(out.stdout)
+    except Exception as exc:  # network, 429, missing yt-dlp: fall back
+        note(f"metadata lookup failed ({str(exc)[:120]})")
+        return None
+
+
+def emit(video_id, sub_lang):
+    print(f"video_id={clean_id(video_id) or FALLBACK_ID}")
+    print(f"sub_lang={sub_lang or ''}")
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(__doc__.strip().splitlines()[2], file=sys.stderr)  # usage line
         return
-    pick, reason = choose(info)
-    note(reason)
-    if pick:
-        print(pick)
+    source = sys.argv[1]
+    if os.path.isfile(source):  # a local file: no host, no network
+        note("local file; using its name as the video ID")
+        emit(os.path.splitext(os.path.basename(source))[0], None)
+        return
+    url = source if "://" in source else f"https://{source}"
+    is_youtube = bool(YOUTUBE.match(url))
+    info = metadata(url)
+    sub_lang = None
+    if not is_youtube:
+        note("not a YouTube URL; leaving auto")
+    elif info is None:
+        note("no metadata; leaving auto")
+    else:
+        sub_lang, reason = choose(info)
+        note(reason)
+    candidates = [(info or {}).get("id"), youtube_id(url) if is_youtube else "", last_segment(url)]
+    emit(next((c for c in candidates if c), ""), sub_lang)
 
 
 if __name__ == "__main__":

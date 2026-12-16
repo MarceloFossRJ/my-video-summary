@@ -42,8 +42,9 @@ Example: `dQw4w9WgXcQ_03-caching_12m34s.jpg`, `dQw4w9WgXcQ_08-race_04m10s.gif`.
 - Metadata is now fetched for **every** yt-dlp URL, not only YouTube (non-YouTube URLs need it for the ID; the caption-track logic stays YouTube-only).
 - Fallbacks, so a metadata failure (offline, HTTP 429) never blocks a run:
   - **YouTube URL:** the ID is parsed from the URL itself (`watch?v=`, `youtu.be/`, `shorts/`, `embed/`, `live/`), without needing the metadata call.
-  - **Other URL:** the last non-empty URL path segment, cleaned.
-  - **Local path:** the file stem; no network call at all.
+  - **Any URL:** then the last non-empty URL path segment, percent-decoded and cleaned.
+  - **Nothing usable** (e.g. a URL with no path): the ID is `video`, so an asset name is never malformed.
+  - **Local file:** a SOURCE that exists on disk uses its file stem; no network call at all. Anything else is a URL; one without a scheme is treated as `https://`.
 
 ### Building the names in `media.py`
 
