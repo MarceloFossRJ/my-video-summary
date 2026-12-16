@@ -46,7 +46,7 @@ class MediaCase(unittest.TestCase):
 class Still(MediaCase):
     def test_name_has_video_id_stem_and_video_time(self):
         stdout, code = self.media("still", self.video, "754", os.path.join(self.assets, "03-caching"),
-                                  "--id", "dQw4w9WgXcQ")
+                                  "--id=dQw4w9WgXcQ")
         self.assertEqual(code, 0)
         self.assertEqual(self.written(), ["dQw4w9WgXcQ_03-caching_12m34s.jpg"])
         self.assertEqual(stdout, os.path.join(self.assets, "dQw4w9WgXcQ_03-caching_12m34s.jpg"))
@@ -56,13 +56,13 @@ class Still(MediaCase):
                  ("12:34.6", "12m34s"), ("7.9", "0m07s"), ("0", "0m00s")]
         for time, expected in cases:
             with self.subTest(time):
-                stdout, code = self.media("still", self.video, time, os.path.join(self.assets, "01-t"), "--id", "x")
+                stdout, code = self.media("still", self.video, time, os.path.join(self.assets, "01-t"), "--id=x")
                 self.assertEqual(code, 0)
                 self.assertEqual(os.path.basename(stdout), f"x_01-t_{expected}.jpg")
                 self.assertTrue(os.path.isfile(stdout))
 
     def test_stem_with_extension_gives_the_same_name(self):
-        self.media("still", self.video, "754", os.path.join(self.assets, "03-caching.jpg"), "--id", "dQw4w9WgXcQ")
+        self.media("still", self.video, "754", os.path.join(self.assets, "03-caching.jpg"), "--id=dQw4w9WgXcQ")
         self.assertEqual(self.written(), ["dQw4w9WgXcQ_03-caching_12m34s.jpg"])
 
     def test_without_id_keeps_the_video_time(self):
@@ -77,6 +77,16 @@ class Still(MediaCase):
                 stdout, _ = self.media("still", self.video, "5", os.path.join(self.assets, "00-intro"), f"--id={given}")
                 self.assertEqual(os.path.basename(stdout), f"{expected}_00-intro_0m05s.jpg")
                 self.assertTrue(os.path.isfile(stdout))
+
+    def test_bad_time_is_a_clean_error(self):
+        for time in ("abc", "1:xx", "-1"):
+            with self.subTest(time):
+                out = subprocess.run([sys.executable, SCRIPT, "still", self.video, time,
+                                      os.path.join(self.assets, "01-t"), "--id=x"], capture_output=True, text=True)
+                self.assertEqual(out.returncode, 2)
+                self.assertIn("time", out.stderr)
+                self.assertNotIn("Traceback", out.stderr)
+                self.assertEqual(self.written(), [])
 
 
 class Gif(MediaCase):

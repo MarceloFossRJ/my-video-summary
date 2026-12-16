@@ -11,7 +11,7 @@ A Claude Code plugin that ships one skill, `/my-video-summary`: a video URL goes
 - **`references/*.md`** hold detail that only some steps need (`media.md`: asset rules; `template.md`: the summary layout; `setup.md`: onboarding).
 - **`README.md`** is for humans installing the plugin. Its "How it works" list mirrors the scripts.
 
-When a script's CLI changes, update its docstring, every command in `SKILL.md` / `references/`, and the README in the same change.
+When a script's CLI changes, update its docstring, every command in `SKILL.md` / `references/`, and the README in the same commit, so every commit leaves the skill working.
 
 Vocabulary (Summary, Asset, Still, GIF, Video ID, Video time) is in [GLOSSARY.md](GLOSSARY.md); use those words in code, docs and commits.
 

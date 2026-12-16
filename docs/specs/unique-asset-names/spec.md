@@ -20,11 +20,11 @@ Asset names today are generic (`assets/03-caching.jpg`):
 <video-id>_<nn>-<topic>_<M>m<SS>s.<ext>
 ```
 
-Example: `dQw4w9WgXcQ_03-caching_12m34s.jpg`, `dQw4w9WgXcQ_08-race_04m10s.gif`.
+Example: `dQw4w9WgXcQ_03-caching_12m34s.jpg`, `dQw4w9WgXcQ_08-race_4m10s.gif`.
 
 - **`<video-id>`**: yt-dlp's `id` field for the video's host. For YouTube it is always 11 characters (`[A-Za-z0-9_-]`); Vimeo uses digits; other hosts vary.
   - **Local file:** the file name without its extension (`~/Videos/system-design-talk.mp4` → `system-design-talk`).
-  - **Cleanup rule** (applied to every ID): keep letters, digits, `-` and `_`, replace any other character with `-`, cut to 32 characters. YouTube IDs pass through unchanged. A leading `-` is allowed: assets are always referenced as `assets/...`, so it never reaches a command as a flag.
+  - **Cleanup rule** (applied to every ID): keep letters, digits, `-` and `_`, replace any other character with `-`, cut to 32 characters. YouTube IDs pass through unchanged. A leading `-` is allowed: file paths are always written as `assets/...`, so a name never reaches a command as a flag. The bare ID does when passed to `media.py`, so it always goes as `--id=VALUE` (below).
 - **`<nn>-<topic>`**: unchanged from today (topic order, `00-intro` … `99-recap`).
 - **`<M>m<SS>s`**: the asset's video time in minutes and seconds only, so times past an hour read `75m12s`. This matches the slide scan's preview names and the GRID MAP. A GIF uses its **start** time.
 - **Separators**: `_` between the three parts, so the ID (which may contain `-`) and the topic stay readable.

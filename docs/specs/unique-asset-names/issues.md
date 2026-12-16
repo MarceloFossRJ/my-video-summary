@@ -37,26 +37,26 @@ Rename `scripts/caption_lang.py` to `scripts/video_info.py` (`git mv`, to keep h
 - Apply the same ID cleanup rule as #1 (share nothing; both scripts are standalone stdlib, so a small duplicated helper is fine).
 - Print the final path (`gif` keeps its size/width/fps suffix and exit code 3).
 - Update the usage docstring at the top of `media.py`.
+- A bad or negative time is a clean usage error (exit 2), not a traceback.
+- Update the commands in `references/media.md` in the same change, so the skill keeps working: stills step 2 and the GIFs section use `--id="$VIDEO_ID"` and a stem, describe the name format, and say to link the printed path; stills step 4 notes that a retake gets a new name and step 6 sweeps the old file.
 - Tests: `tests/test_media.py`, driving `still`/`gif` as commands with real ffmpeg on a generated test-pattern clip (skipped without ffmpeg).
 
 **Done when:**
-- `media.py still v.mp4 754 assets/03-caching --id dQw4w9WgXcQ` writes `assets/dQw4w9WgXcQ_03-caching_12m34s.jpg`.
+- `media.py still v.mp4 754 assets/03-caching --id=dQw4w9WgXcQ` writes `assets/dQw4w9WgXcQ_03-caching_12m34s.jpg`.
 - `4512` (or `1:15:12`) formats as `75m12s`; `12:34.6` formats as `12m34s`.
 - `assets/03-caching.jpg` as the stem gives the same name as `assets/03-caching`.
 - `gif` prints the built name and still enforces the 1 MB budget.
 
 ---
 
-## 3. Docs: wire the new names and the duplicate check into the skill
+## 3. Docs: the duplicate check and the remaining examples
 
 **Blocked by:** #1, #2
 
 - `SKILL.md` step 6: the missing-file and unreferenced-asset checks still work with the new names; confirm, don't change, unless they break.
 - `references/media.md`:
-  - Stills step 2 and the GIFs section: new commands with `--id="$VIDEO_ID"` (the `=` form: IDs can start with `-`) and a stem; describe the name format.
   - Stills step 3: the review-sheet glob still matches (`assets/*.jpg`).
   - Stills step 4: add the duplicate rule (same slide as another still; repeats a neighbouring GIF).
-  - Note that a retake produces a new name and the old file is swept in step 6.
 - `README.md`: update the example tree.
 - Check that `references/template.md`'s alt-text example (`assets/05-race-condition.gif`) is updated to the new format.
 

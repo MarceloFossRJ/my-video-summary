@@ -33,15 +33,15 @@ Decide per video. Every asset should help the reader understand something.
 ## Stills: extract, verify, retake
 
 1. Pick timestamps from the slide scan's grab times when you ran one (they are already fully built), otherwise from the transcript blocks and the frame sheet's GRID MAP. Without a scan, a moment 1–3 s *after* a topic's caption starts is usually the fully built slide.
-2. Extract each one: `media.py still "$VIDEO" <time> "assets/<nn>-<topic>.jpg"`. Number files in topic order (`00-intro`, `01-…`, `99-recap`).
+2. Extract each one: `media.py still "$VIDEO" <time> "assets/<nn>-<topic>" --id="$VIDEO_ID"`. Number stems in topic order (`00-intro`, `01-…`, `99-recap`). The script names the file `<video-id>_<nn>-<topic>_<M>m<SS>s.jpg` (e.g. `dQw4w9WgXcQ_03-caching_12m34s.jpg`) and prints its path: link that printed path in the summary. Always write `--id=` with the `=`, because a video ID can start with `-`.
 3. Build a review sheet of all stills **in filename order** (`media.py sheet "$WORK/review.jpg" assets/*.jpg --cols 4`) and view it.
-4. Reject any still that is blank, half-animated, mid-transition, or already showing the next topic. Retake it 1–3 s earlier or later, rebuild a review sheet of just the retakes, and view it again.
+4. Reject any still that is blank, half-animated, mid-transition, or already showing the next topic. Retake it 1–3 s earlier or later, rebuild a review sheet of just the retakes, and view it again. A retake at a new time gets a new name; link the new one, and step 6's sweep deletes the old file.
 
 Done when every still on the latest review sheets shows its intended slide fully built.
 
 ## GIFs
 
-`media.py gif "$VIDEO" <start> <seconds> "assets/<nn>-<topic>.gif"`. It reduces width and fps until the clip is under 1 MB. On exit code 3, shorten the clip or drop it.
+`media.py gif "$VIDEO" <start> <seconds> "assets/<nn>-<topic>" --id="$VIDEO_ID"`. The file is named like a still, using the start time (`<video-id>_<nn>-<topic>_<M>m<SS>s.gif`), and the script prints its path. It reduces width and fps until the clip is under 1 MB. On exit code 3, shorten the clip or drop it.
 
 **Picture-in-picture layouts** (slide panel beside a webcam): add `--crop left` or `--crop right` to keep only the slide side (65% of the width by default; `right:0.6` for a different share; `W:H:X:Y` for an exact pixel box). The webcam's constant motion wastes the size budget, and without it the slide fills the whole GIF width, so small labels stay readable. Choose the side from the slide's position at that moment, since some videos switch sides between slides, and check one frame of the result. `--crop` also works on `still`, but full-frame stills are usually fine because stills have no size budget.
 
