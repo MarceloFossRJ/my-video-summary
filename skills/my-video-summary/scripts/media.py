@@ -52,7 +52,11 @@ import tempfile
 
 
 def run(cmd):
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    """Run an ffmpeg command; on failure exit 1 with ffmpeg's own message, not a traceback."""
+    out = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    if out.returncode:
+        detail = (out.stderr.strip().splitlines() or ["no output"])[-1]
+        sys.exit(f"{cmd[0]} failed (exit {out.returncode}): {detail}")
 
 
 def crop_filter(spec):

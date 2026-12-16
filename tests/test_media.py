@@ -88,6 +88,17 @@ class Still(MediaCase):
                 self.assertNotIn("Traceback", out.stderr)
                 self.assertEqual(self.written(), [])
 
+    def test_ffmpeg_failure_is_a_clean_error(self):
+        cases = [("time past the end", str(CLIP_SECONDS + 10), os.path.join(self.assets, "01-t")),
+                 ("missing folder", "5", os.path.join(self.assets, "no-such-dir", "01-t"))]
+        for name, time, stem in cases:
+            with self.subTest(name):
+                out = subprocess.run([sys.executable, SCRIPT, "still", self.video, time, stem, "--id=x"],
+                                     capture_output=True, text=True)
+                self.assertEqual(out.returncode, 1)
+                self.assertIn("ffmpeg", out.stderr)
+                self.assertNotIn("Traceback", out.stderr)
+
 
 class Gif(MediaCase):
     def test_name_uses_start_time_and_prints_size(self):

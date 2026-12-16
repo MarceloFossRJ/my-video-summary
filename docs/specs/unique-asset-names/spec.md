@@ -1,6 +1,6 @@
 # Spec: unique asset names
 
-Status: agreed, not yet implemented · Target version: 0.4.0 · Branch: `feat/unique-asset-names`
+Status: implemented in 0.4.0 · Target version: 0.4.0 · Branch: `feat/unique-asset-names`
 
 Terms (Summary, Asset, Still, GIF, Video ID, Video time) are defined in [GLOSSARY.md](../../../GLOSSARY.md).
 

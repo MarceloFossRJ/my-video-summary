@@ -45,7 +45,14 @@ Done when every still on the latest review sheets shows its intended slide fully
 
 `media.py gif "$VIDEO" <start> <seconds> "assets/<nn>-<topic>" --id="$VIDEO_ID"`. The file is named like a still, using the start time (`<video-id>_<nn>-<topic>_<M>m<SS>s.gif`), and the script prints its path. It reduces width and fps until the clip is under 1 MB. On exit code 3, shorten the clip or drop it.
 
-When a topic has both a GIF and a still, check that the still adds something. Grab the GIF's opening and closing frames into the work dir (`media.py still "$VIDEO" <start> "$WORK/gif-<nn>-start"` and the same at `<start + seconds − 0.5>` as `gif-<nn>-end`), put them on a sheet beside the topic's still (`media.py sheet "$WORK/gif-check.jpg" <still> <start frame> <end frame> --cols 3`) and view it. The closing frame matters most: a build-up GIF ends on the fully built moment, which is exactly what a still captures. If the still only repeats a frame of the GIF for the same topic, drop the still.
+When a topic has both a GIF and a still, check that the still adds something. Grab the GIF's opening and closing frames into the work dir:
+
+```bash
+media.py still "$VIDEO" <start> "$WORK/gif-<nn>-start"
+media.py still "$VIDEO" <end> "$WORK/gif-<nn>-end"
+```
+
+`<end>` is the GIF's start plus its length minus 1 second, written as plain seconds (start `2:08`, 13 s long: `140`). Each command prints the path it wrote. Put the topic's still and both printed paths on one sheet, `media.py sheet "$WORK/gif-check.jpg" <still-path> <start-path> <end-path> --cols 3`, and view it. The closing frame matters most: a build-up GIF ends on the fully built moment, which is exactly what a still captures. If the still only repeats a frame of the GIF for the same topic, drop the still.
 
 **Picture-in-picture layouts** (slide panel beside a webcam): add `--crop left` or `--crop right` to keep only the slide side (65% of the width by default; `right:0.6` for a different share; `W:H:X:Y` for an exact pixel box). The webcam's constant motion wastes the size budget, and without it the slide fills the whole GIF width, so small labels stay readable. Choose the side from the slide's position at that moment, since some videos switch sides between slides, and check one frame of the result. `--crop` also works on `still`, but full-frame stills are usually fine because stills have no size budget.
 

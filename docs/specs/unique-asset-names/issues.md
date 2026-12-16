@@ -56,7 +56,7 @@ Rename `scripts/caption_lang.py` to `scripts/video_info.py` (`git mv`, to keep h
 - `SKILL.md` step 6: the missing-file and unreferenced-asset checks still work with the new names; confirm, don't change, unless they break.
 - `references/media.md`:
   - Stills step 3: the review-sheet glob still matches (`assets/*.jpg`).
-  - Stills step 4: add the duplicate rule (same slide as another still; repeats a neighbouring GIF).
+  - Stills review: add the duplicate rule (same slide as another still). GIFs section: a still that repeats a frame of the GIF for the same topic, checked against the GIF's opening and closing frames.
 - `README.md`: update the example tree.
 - Check that `references/template.md`'s alt-text example (`assets/05-race-condition.gif`) is updated to the new format.
 
