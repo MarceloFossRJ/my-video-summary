@@ -33,7 +33,7 @@ Decide per video. Every asset should help the reader understand something.
 ## Stills: extract, verify, retake
 
 1. Pick timestamps from the slide scan's grab times when you ran one (they are already fully built), otherwise from the transcript blocks and the frame sheet's GRID MAP. Without a scan, a moment 1–3 s *after* a topic's caption starts is usually the fully built slide.
-2. Extract each one: `media.py still "$VIDEO" <time> "assets/<nn>-<topic>" --id="$VIDEO_ID"`. Number stems in topic order (`00-intro`, `01-…`, `99-recap`). The script names the file `<video-id>_<nn>-<topic>_<M>m<SS>s.jpg` (e.g. `PsM_4WTuI8Y_03-caching_12m34s.jpg`) and prints its path: link that printed path in the summary. Always write `--id=` with the `=`, because a video ID can start with `-`.
+2. Extract each one: `media.py still "$VIDEO" <time> "assets/<nn>-<topic>" --id="$VIDEO_ID"`. Number stems in topic order (`00-intro`, `01-…`, `99-recap`). The script names the file `<video-id>_<nn>-<topic>_<M>m<SS>s.jpg` (e.g. `PsM_4WTuI8Y_03-status-codes_0m52s.jpg`) and prints its path: link that printed path in the summary. Always write `--id=` with the `=`, because a video ID can start with `-`.
 3. Build a review sheet of all stills **in filename order** (`media.py sheet "$WORK/review.jpg" assets/*.jpg --cols 4`) and view it.
 4. Reject any still that is blank, half-animated, mid-transition, or already showing the next topic, and retake it 1–3 s earlier or later.
 5. Reject any **duplicate**: a still showing the same slide or screen as another still. Keep the one that best fits its topic; drop the other, or retake it at a moment that shows something new.

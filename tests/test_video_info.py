@@ -18,8 +18,8 @@ STUB_FAILS = "fails"      # exits 1, like an HTTP 429 or no network
 NO_YTDLP = "missing"      # no yt-dlp on PATH at all
 
 
-def run(source, metadata=None, ytdlp=STUB_OK):
-    """Run video_info.py on source; return (stdout fields as a dict, exit code)."""
+def run(source, metadata=None, ytdlp=STUB_OK, extra=(), cwd=None):
+    """Run video_info.py on source (plus extra arguments); return (stdout fields as a dict, exit code)."""
     with tempfile.TemporaryDirectory() as bindir:
         if ytdlp != NO_YTDLP:
             stub = os.path.join(bindir, "yt-dlp")
@@ -29,8 +29,8 @@ def run(source, metadata=None, ytdlp=STUB_OK):
                 else:
                     fh.write(f"#!{sys.executable}\nimport sys; sys.stderr.write('HTTP Error 429'); sys.exit(1)\n")
             os.chmod(stub, 0o755)
-        out = subprocess.run([sys.executable, SCRIPT, source], capture_output=True, text=True,
-                             env={**os.environ, "PATH": bindir})
+        out = subprocess.run([sys.executable, os.path.abspath(SCRIPT), source, *extra], capture_output=True,
+                             text=True, env={**os.environ, "PATH": bindir}, cwd=cwd)
     fields = dict(line.split("=", 1) for line in out.stdout.splitlines())
     return fields, out.returncode
 
@@ -129,6 +129,87 @@ class CaptionTrack(unittest.TestCase):
                 "automatic_captions": {"ar-orig": [{}], "en-orig": [{}]}}
         fields, _ = run("https://www.youtube.com/watch?v=dQw4w9WgXcQ", meta)
         self.assertEqual(fields.get("sub_lang"), "")
+
+
+YOUTUBE_META = {"id": "PsM_4WTuI8Y", "title": "Don't Attend: A Backend \"Interview\"",
+                "channel": "Cloud X Berry", "uploader": "Cloud X Berry", "upload_date": "20260723",
+                "webpage_url": "https://www.youtube.com/watch?v=PsM_4WTuI8Y",
+                "description": "In this video, we cover 10 concepts.\n\nSubscribe!"}
+
+
+def unknown_except(source):
+    """The saved metadata when only the source is known."""
+    return {"title": None, "channel": None, "upload_date": None, "source": source, "description": None}
+
+
+class SaveMeta(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.dir = work.name
+        self.meta = os.path.join(work.name, "meta.json")
+
+    def saved(self):
+        with open(self.meta, encoding="utf-8") as fh:
+            return json.load(fh)
+
+    def test_writes_the_front_matter_fields_from_metadata(self):
+        fields, code = run("https://youtu.be/PsM_4WTuI8Y?si=abc", YOUTUBE_META, extra=("--save-meta", self.meta))
+        self.assertEqual(code, 0)
+        self.assertEqual(fields, {"video_id": "PsM_4WTuI8Y", "sub_lang": ""})
+        self.assertEqual(self.saved(), {
+            "title": "Don't Attend: A Backend \"Interview\"",
+            "channel": "Cloud X Berry",
+            "upload_date": "20260723",
+            "source": "https://www.youtube.com/watch?v=PsM_4WTuI8Y",
+            "description": "In this video, we cover 10 concepts.\n\nSubscribe!",
+        })
+
+    def test_without_metadata_keeps_the_url_as_given(self):
+        for ytdlp in (STUB_FAILS, NO_YTDLP):
+            with self.subTest(ytdlp):
+                fields, code = run("youtube.com/watch?v=PsM_4WTuI8Y&t=42s", ytdlp=ytdlp,
+                                   extra=("--save-meta", self.meta))
+                self.assertEqual(code, 0)
+                self.assertEqual(fields, {"video_id": "PsM_4WTuI8Y", "sub_lang": ""})
+                self.assertEqual(self.saved(), unknown_except("https://youtube.com/watch?v=PsM_4WTuI8Y&t=42s"))
+
+    def test_local_file_saves_its_name_and_no_path(self):
+        video = os.path.join(self.dir, "My Talk.mp4")
+        open(video, "wb").close()
+        _, code = run(video, {"id": "WRONG", "title": "WRONG"}, extra=("--save-meta", self.meta))
+        self.assertEqual(code, 0)
+        self.assertEqual(self.saved(), unknown_except("My Talk.mp4"))
+        with open(self.meta, encoding="utf-8") as fh:
+            self.assertNotIn(self.dir, fh.read())
+
+    def test_unwritable_file_never_blocks_the_run(self):
+        bad = os.path.join(self.dir, "no-such-dir", "meta.json")
+        fields, code = run("https://youtu.be/PsM_4WTuI8Y", YOUTUBE_META, extra=("--save-meta", bad))
+        self.assertEqual(code, 0)
+        self.assertEqual(fields, {"video_id": "PsM_4WTuI8Y", "sub_lang": ""})
+
+    def test_channel_is_never_the_uploader(self):
+        meta = {**YOUTUBE_META, "channel": None, "uploader": "someone"}
+        run("https://youtu.be/PsM_4WTuI8Y", meta, extra=("--save-meta", self.meta))
+        self.assertIsNone(self.saved()["channel"])
+
+
+class Usage(unittest.TestCase):
+    def test_misuse_prints_usage_and_exits_0(self):
+        for args in ([], ["a", "b"]):
+            with self.subTest(args=args):
+                out = subprocess.run([sys.executable, SCRIPT, *args], capture_output=True, text=True)
+                self.assertEqual(out.returncode, 0)
+                self.assertEqual(out.stdout, "")
+                self.assertIn("usage", out.stderr.lower())
+
+    def test_source_starting_with_a_dash_is_a_source(self):
+        with tempfile.TemporaryDirectory() as d:
+            open(os.path.join(d, "-clip.mp4"), "wb").close()
+            fields, code = run("-clip.mp4", cwd=d)
+        self.assertEqual(code, 0)
+        self.assertEqual(fields, {"video_id": "-clip", "sub_lang": ""})
 
 
 if __name__ == "__main__":

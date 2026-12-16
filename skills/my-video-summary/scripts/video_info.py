@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Look up the video ID and the caption track for a video source.
 
-Usage: video_info.py SOURCE
+Usage: video_info.py SOURCE [--save-meta FILE]
 
 SOURCE is a URL yt-dlp supports, or a local video path. Prints two lines on
 stdout, read by SKILL.md step 2:
@@ -10,7 +10,17 @@ stdout, read by SKILL.md step 2:
   sub_lang=<track>  value for watch's `--sub-lang` (e.g. `en-orig`), or empty
                     when watch's default (`auto`) is fine
 
-Reasons go to stderr. Always exits 0, so a failure here never blocks a run.
+With --save-meta FILE, also writes the video's metadata for the front matter as JSON
+(see docs/specs/002-front-matter/spec.md), from the same yt-dlp call:
+
+  {"title", "channel", "upload_date", "source", "description"}
+
+source is yt-dlp's webpage_url, else the URL as given, else a local file's
+name (never its path). Other keys are null when unknown. The file is always
+written, also when metadata fails.
+
+Reasons go to stderr. Always exits 0, so a failure here (including misuse,
+or one writing FILE) never blocks a run.
 
 Video ID: yt-dlp's `id` field. When the metadata lookup fails (offline,
 HTTP 429), a YouTube URL's ID is read from the URL itself and any other URL
@@ -113,15 +123,48 @@ def emit(video_id, sub_lang):
     print(f"sub_lang={sub_lang or ''}")
 
 
-def main():
-    if len(sys.argv) != 2:
-        print(__doc__.strip().splitlines()[2], file=sys.stderr)  # usage line
-        return
-    source = sys.argv[1]
+def save_meta(path, info, source):
+    """Write the video's metadata for the front matter as JSON to path."""
+    info = info or {}
+    meta = {
+        "title": info.get("title"),
+        "channel": info.get("channel"),  # never the uploader: see GLOSSARY.md, "Channel"
+        "upload_date": info.get("upload_date"),
+        "source": info.get("webpage_url") or source,
+        "description": info.get("description"),
+    }
+    try:
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(meta, fh, ensure_ascii=False, indent=2)
+    except OSError as exc:  # never block the run
+        note(f"could not save metadata to {path} ({exc.strerror})")
+
+
+def parse_args(argv):
+    """(source, save_meta_path) from argv, or None on misuse. Hand-parsed rather than
+    argparse so misuse exits 0 and a SOURCE starting with "-" is still a source."""
+    save, rest, i = None, [], 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg == "--save-meta" and i + 1 < len(argv):
+            save, i = argv[i + 1], i + 2
+            continue
+        if arg.startswith("--save-meta="):
+            save = arg.split("=", 1)[1]
+        elif arg in ("-h", "--help"):
+            return None
+        else:
+            rest.append(arg)
+        i += 1
+    return (rest[0], save) if len(rest) == 1 else None
+
+
+def lookup(source):
+    """(video ID, caption track, yt-dlp metadata or None, source for the front matter)."""
     if os.path.isfile(source):  # a local file: no host, no network
         note("local file; using its name as the video ID")
-        emit(os.path.splitext(os.path.basename(source))[0], None)
-        return
+        name = os.path.basename(source)  # never the full path
+        return os.path.splitext(name)[0], None, None, name
     url = source if "://" in source else f"https://{source}"
     is_youtube = bool(YOUTUBE.match(url))
     info = metadata(url)
@@ -134,7 +177,19 @@ def main():
         sub_lang, reason = choose(info)
         note(reason)
     candidates = [(info or {}).get("id"), youtube_id(url) if is_youtube else "", last_segment(url)]
-    emit(next((c for c in candidates if c), ""), sub_lang)
+    return next((c for c in candidates if c), ""), sub_lang, info, url
+
+
+def main():
+    parsed = parse_args(sys.argv[1:])
+    if parsed is None:
+        print(__doc__.strip().splitlines()[2], file=sys.stderr)  # usage line
+        return
+    source, save_path = parsed
+    video_id, sub_lang, info, meta_source = lookup(source)
+    emit(video_id, sub_lang)
+    if save_path:
+        save_meta(save_path, info, meta_source)
 
 
 if __name__ == "__main__":

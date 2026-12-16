@@ -35,10 +35,10 @@ Go to [references/setup.md](references/setup.md) and finish it before continuing
 
 Make a fresh **work dir** inside the session scratchpad if the system prompt names one, otherwise `mktemp -d`. Record every path you create from here on: they are the cleanup list for step 7.
 
-First look up the video: `video_info.py` prints `video_id=…` and `sub_lang=…`. Write down the **video ID**: step 5 names every asset with it. `sub_lang` is the caption track for the video's spoken language, or empty when watch's default is fine. YouTube labels AI caption tracks in about 20 languages as "original", and watch's automatic choice can then land on the wrong one (e.g. Arabic for an English talk):
+First look up the video: `video_info.py` prints `video_id=…` and `sub_lang=…`, and saves the video's metadata for the front matter to `$WORK/meta.json` (step 6). Write down the **video ID**: step 5 names every asset with it. `sub_lang` is the caption track for the video's spoken language, or empty when watch's default is fine. YouTube labels AI caption tracks in about 20 languages as "original", and watch's automatic choice can then land on the wrong one (e.g. Arabic for an English talk):
 
 ```bash
-INFO=$(python3 "$SKILL_DIR/scripts/video_info.py" "<url>")
+INFO=$(python3 "$SKILL_DIR/scripts/video_info.py" "<url>" --save-meta "$WORK/meta.json")
 VIDEO_ID=$(printf '%s\n' "$INFO" | sed -n 's/^video_id=//p')
 SUB_LANG=$(printf '%s\n' "$INFO" | sed -n 's/^sub_lang=//p')
 echo "video_id=$VIDEO_ID"
@@ -51,7 +51,7 @@ Keep the array form: it works in both bash and zsh, while `${SUB_LANG:+--sub-lan
 
 Redirecting to a file is the point: the report is long and terminal output gets truncated. Read the report header (title, uploader, duration, engine, frame count, transcript source, **Local media**, **Work dir**). On failure, follow watch's own failure handling (its `SKILL.md`, "Transcription and failure handling"); on HTTP 429 caption errors, continue with whatever captions the first pass got.
 
-Done when the report has a title, a duration, and either a transcript or a Gemini answer.
+Done when the report has a title, a duration, and either a transcript or a Gemini answer, and `$WORK/meta.json` exists.
 
 ### 3. Read the evidence
 
@@ -75,16 +75,33 @@ Follow [references/media.md](references/media.md): extract, **verify by eye**, r
 
 Choose the output folder `<out>/<slug>/`, where slug is the kebab-cased title (ASCII, at most 60 characters). If it already exists, ask once: overwrite, or write to `<slug>-2/` (the next free number). If there's no answer, use the next free number. Write `<slug>-summary.md` following [references/template.md](references/template.md).
 
-Done when every `![...](assets/...)` link in the file points to an existing file:
+Then add the **front matter**. First choose the **description**: read the video description in `$WORK/meta.json`. If it opens with a real account of the content (not links, sponsors, timestamps or calls to action) and is in English, use its first paragraph. Otherwise, or when there is no video description (local files), write one in English. Save it to `$WORK/description.txt` with the Write tool, not `echo`, because quotes and `$` in the text would break the command. Then run:
 
 ```bash
-cd "<out>/<slug>" && grep -o '](assets/[^)]*)' *-summary.md | sed 's/](\(.*\))/\1/' | while read f; do [ -f "$f" ] || echo "MISSING $f"; done
+python3 "$SKILL_DIR/scripts/frontmatter.py" "<out>/<slug>/<slug>-summary.md" \
+  --meta "$WORK/meta.json" --description "$WORK/description.txt" --report "$WORK/report.md"
 ```
 
-No output means pass. Then delete any asset the `.md` doesn't reference:
+It is safe to run again: it replaces its own block. On exit 2 it prints one line naming the problem and leaves the file untouched; fix it and run it again. An empty description means `description.txt` needs text. "no title" happens only when neither the metadata nor the report has one (e.g. the Gemini engine with yt-dlp unavailable): set `"title"` in `$WORK/meta.json` to the video's title, then rerun.
+
+Done when the file opens with the front matter block holding all seven keys, and every `![...](assets/...)` link in it points to an existing file:
 
 ```bash
-for f in assets/*; do grep -q "$f" *-summary.md || rm "$f"; done
+DIR="<out>/<slug>"; S="$DIR/<slug>-summary.md"
+[ -f "$S" ] || echo "NO SUMMARY $S"
+awk 'NR == 1 { if ($0 != "---") { bad = 1; exit } next }
+     $0 == "---" { closed = 1; exit }
+     /^[A-Za-z_-]+:/ { sub(/:.*/, ""); seen[$0] = 1 }
+     END { if (bad || !closed) { print "NO FRONT MATTER"; exit }
+           n = split("title source author published created description tags", k, " ")
+           for (i = 1; i <= n; i++) if (!(k[i] in seen)) print "NO KEY " k[i] }' "$S" 2>/dev/null
+grep -o '](assets/[^)]*)' "$S" 2>/dev/null | sed 's/](\(.*\))/\1/' | while read f; do [ -f "$DIR/$f" ] || echo "MISSING $f"; done
+```
+
+No output means pass. The key check only reads the block at the top, so a key-like line in the body never counts. Then delete any asset the `.md` doesn't reference:
+
+```bash
+cd "$DIR" && for f in assets/*; do grep -qF "$f" "<slug>-summary.md" || rm "$f"; done
 ```
 
 ### 7. Clean up

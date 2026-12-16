@@ -43,7 +43,7 @@ State in the PR which of these you ran.
 Every change to the skill or its scripts, feature or fix, follows these steps in order. Implementation starts only after steps 1 and 2 are done.
 
 1. **Branch.** Create `feat/<name>` or `fix/<name>` from an up-to-date `main`. Done when `git branch --show-current` prints the new branch.
-2. **Spec and issues.** Write `docs/specs/<name>/spec.md` (the problem, the decisions, an Acceptance list) and `docs/specs/<name>/issues.md` (ordered implementation slices, each with a `Done when`), then commit them on the branch. A fix's spec can be a few lines. Done when both files are committed and the user has confirmed the spec.
+2. **Spec and issues.** Every spec has an **ID**: the next unused number, one more than the highest prefix in `docs/specs/`, written with three digits so folders sort in order (`001-unique-asset-names`, `002-front-matter`, so the next is `003-…`). Write `docs/specs/<id>-<name>/spec.md` (the problem, the decisions, an Acceptance list) and `docs/specs/<id>-<name>/issues.md` (ordered implementation slices, each with a `Done when`), then commit them on the branch. A fix's spec can be a few lines. Done when both files are committed and the user has confirmed the spec.
 3. **Implement** the issues in order, checking each `Done when` before moving to the next.
 4. **Bump the version** in `.claude-plugin/plugin.json`: minor for a feature, patch for a fix (`marketplace.json` carries no version). Done when the bump is committed on the branch.
 5. **PR** into `main`.
