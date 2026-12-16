@@ -1,6 +1,6 @@
 # Spec: front matter
 
-Status: agreed, not yet implemented · Target version: 0.5.0 · Branch: `feat/front-matter`
+Status: implemented in 0.5.0 · Target version: 0.5.0 · Branch: `feat/front-matter`
 
 Terms (Summary, Front matter, Channel, Description, Video description) are defined in [GLOSSARY.md](../../../GLOSSARY.md).
 
