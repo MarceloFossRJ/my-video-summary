@@ -51,7 +51,7 @@ Keep the array form: it works in both bash and zsh, while `${SUB_LANG:+--sub-lan
 
 Redirecting to a file is the point: the report is long and terminal output gets truncated. Read the report header (title, uploader, duration, engine, frame count, transcript source, **Local media**, **Work dir**). On failure, follow watch's own failure handling (its `SKILL.md`, "Transcription and failure handling"); on HTTP 429 caption errors, continue with whatever captions the first pass got.
 
-Done when the report has a title, a duration, and either a transcript or a Gemini answer.
+Done when the report has a title, a duration, and either a transcript or a Gemini answer, and `$WORK/meta.json` exists.
 
 ### 3. Read the evidence
 
@@ -75,27 +75,33 @@ Follow [references/media.md](references/media.md): extract, **verify by eye**, r
 
 Choose the output folder `<out>/<slug>/`, where slug is the kebab-cased title (ASCII, at most 60 characters). If it already exists, ask once: overwrite, or write to `<slug>-2/` (the next free number). If there's no answer, use the next free number. Write `<slug>-summary.md` following [references/template.md](references/template.md).
 
-Then add the **front matter**. First choose the **description**: read the video description in `$WORK/meta.json`. If its first paragraph is a real account of the content (not links, sponsors, timestamps or calls to action), use that paragraph; otherwise, or when there is none, write one in English. Save it to `$WORK/description.txt` with the Write tool, not `echo`, because quotes and `$` in the text would break the command. Then run:
+Then add the **front matter**. First choose the **description**: read the video description in `$WORK/meta.json`. If it opens with a real account of the content (not links, sponsors, timestamps or calls to action) and is in English, use its first paragraph. Otherwise, or when there is no video description (local files), write one in English. Save it to `$WORK/description.txt` with the Write tool, not `echo`, because quotes and `$` in the text would break the command. Then run:
 
 ```bash
 python3 "$SKILL_DIR/scripts/frontmatter.py" "<out>/<slug>/<slug>-summary.md" \
   --meta "$WORK/meta.json" --description "$WORK/description.txt" --report "$WORK/report.md"
 ```
 
-It fills every key, cuts the description to one line of at most 400 characters, and puts the block at the top of the file, replacing any block already there. On exit 2 it prints one line naming the problem (for example an empty description) and leaves the file untouched: fix it and run it again.
+It is safe to run again: it replaces its own block. On exit 2 it prints one line naming the problem and leaves the file untouched; fix it and run it again. An empty description means `description.txt` needs text. "no title" happens only when neither the metadata nor the report has one (e.g. the Gemini engine with yt-dlp unavailable): set `"title"` in `$WORK/meta.json` to the video's title, then rerun.
 
 Done when the file opens with the front matter block holding all seven keys, and every `![...](assets/...)` link in it points to an existing file:
 
 ```bash
-cd "<out>/<slug>" && head -n 1 *-summary.md | grep -qx -- '---' || echo "NO FRONT MATTER"
-for k in title source author published created description tags; do grep -q "^$k:" *-summary.md || echo "NO KEY $k"; done
-grep -o '](assets/[^)]*)' *-summary.md | sed 's/](\(.*\))/\1/' | while read f; do [ -f "$f" ] || echo "MISSING $f"; done
+DIR="<out>/<slug>"; S="$DIR/<slug>-summary.md"
+[ -f "$S" ] || echo "NO SUMMARY $S"
+awk 'NR == 1 { if ($0 != "---") { bad = 1; exit } next }
+     $0 == "---" { closed = 1; exit }
+     /^[A-Za-z_-]+:/ { sub(/:.*/, ""); seen[$0] = 1 }
+     END { if (bad || !closed) { print "NO FRONT MATTER"; exit }
+           n = split("title source author published created description tags", k, " ")
+           for (i = 1; i <= n; i++) if (!(k[i] in seen)) print "NO KEY " k[i] }' "$S" 2>/dev/null
+grep -o '](assets/[^)]*)' "$S" 2>/dev/null | sed 's/](\(.*\))/\1/' | while read f; do [ -f "$DIR/$f" ] || echo "MISSING $f"; done
 ```
 
-No output means pass. Then delete any asset the `.md` doesn't reference:
+No output means pass. The key check only reads the block at the top, so a key-like line in the body never counts. Then delete any asset the `.md` doesn't reference:
 
 ```bash
-for f in assets/*; do grep -q "$f" *-summary.md || rm "$f"; done
+cd "$DIR" && for f in assets/*; do grep -qF "$f" "<slug>-summary.md" || rm "$f"; done
 ```
 
 ### 7. Clean up

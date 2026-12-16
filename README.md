@@ -33,12 +33,12 @@ author:
   - "[[Cloud X Berry]]"
 published: 2026-07-23
 created: 2026-12-16
-description: "In this video, Cloud x Berry breaks down 10 essential backend concepts every developer should understand. …"
+description: "In this video, Cloud x Berry breaks down 10 essential backend concepts every developer should understand. We explore how HTTP requests and APIs work, how authentication protects resources, and how database indexes make large datasets faster to search."
 tags:
 ---
 ```
 
-The author is the video's channel, as an Obsidian link. The description is the video's own summary when it has one, otherwise Claude writes it, in one line of at most 400 characters. `tags` is left empty for you to fill in.
+The author is the video's channel, as an Obsidian link. The description comes from the video description when that opens with a real account of the content; otherwise Claude writes one. Either way it is a single line in English. `tags` is left empty for you to fill in.
 
 Each summary has these sections:
 - **Front matter:** the YAML block shown above.

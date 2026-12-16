@@ -161,6 +161,14 @@ tags:""")
                 self.assertEqual(len(stderr.strip().splitlines()), 1)
                 self.assertEqual(self.result(), BODY)
 
+    def test_a_local_file_without_any_title_uses_its_name(self):
+        self.write("meta.json", json.dumps({"title": None, "channel": None, "upload_date": None,
+                                            "source": "My Talk (final).mp4", "description": None}))
+        self.write("report.md", "## Answer (from Gemini)\n\nNo header fields here.\n")
+        _, _, code = self.run_script()
+        self.assertEqual(code, 0)
+        self.assertIn('\ntitle: "My Talk (final)"\n', self.result())
+
     def test_a_channel_with_nothing_linkable_counts_as_unknown(self):
         self.write("meta.json", json.dumps({**META, "channel": "#|^"}))
         self.run_script()

@@ -10,7 +10,7 @@ Usage: frontmatter.py SUMMARY.md --meta META.json --description DESCRIPTION.txt 
 Writes, in this order, every key always present (spec: docs/specs/front-matter/spec.md):
 
   ---
-  title: "<title>"                 metadata title, else the report's Title
+  title: "<title>"                 metadata title, else the report's Title, else a local file's name
   source: "<url or file name>"
   author:
     - "[[<channel>]]"              the channel, else the report's Uploader; empty when unknown
@@ -77,6 +77,13 @@ def report_field(report, name):
     return m[1] if m else None
 
 
+def local_file_title(source):
+    """A local file's name without its extension, when source is a file name rather than a URL."""
+    if not source or "://" in source:
+        return None
+    return os.path.splitext(source)[0] or None
+
+
 class MissingValue(ValueError):
     """A key the spec says is never unknown came out empty."""
 
@@ -85,8 +92,8 @@ def front_matter(meta, description, report):
     """The front matter block, ending in a newline. Raises MissingValue for an empty title, source or description."""
     if not isinstance(meta, dict):
         raise MissingValue("the metadata file is not a JSON object")
-    title = meta.get("title") or report_field(report, "Title")
     source = meta.get("source")
+    title = meta.get("title") or report_field(report, "Title") or local_file_title(source)
     description = fit(description)
     for key, value in (("title", title), ("source", source), ("description", description)):
         if not value:
