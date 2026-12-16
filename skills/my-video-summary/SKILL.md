@@ -35,10 +35,13 @@ Go to [references/setup.md](references/setup.md) and finish it before continuing
 
 Make a fresh **work dir** inside the session scratchpad if the system prompt names one, otherwise `mktemp -d`. Record every path you create from here on: they are the cleanup list for step 7.
 
-First pick the caption track. YouTube labels AI caption tracks in about 20 languages as "original", and watch's automatic choice can then land on the wrong one (e.g. Arabic for an English talk). The helper returns the track for the video's spoken language, or nothing when watch's default is fine:
+First look up the video: `video_info.py` prints `video_id=…` and `sub_lang=…`. Write down the **video ID**: step 5 names every asset with it. `sub_lang` is the caption track for the video's spoken language, or empty when watch's default is fine. YouTube labels AI caption tracks in about 20 languages as "original", and watch's automatic choice can then land on the wrong one (e.g. Arabic for an English talk):
 
 ```bash
-SUB_LANG=$(python3 "$SKILL_DIR/scripts/caption_lang.py" "<url>")
+INFO=$(python3 "$SKILL_DIR/scripts/video_info.py" "<url>")
+VIDEO_ID=$(printf '%s\n' "$INFO" | sed -n 's/^video_id=//p')
+SUB_LANG=$(printf '%s\n' "$INFO" | sed -n 's/^sub_lang=//p')
+echo "video_id=$VIDEO_ID"
 SUB_ARGS=(); [ -n "$SUB_LANG" ] && SUB_ARGS=(--sub-lang "$SUB_LANG")
 python3 "$WATCH_DIR/scripts/watch.py" "<url>" "${SUB_ARGS[@]}" [--question "<focus>"] \
   --out-dir "$WORK" > "$WORK/report.md" 2> "$WORK/report.err"

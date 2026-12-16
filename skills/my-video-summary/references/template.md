@@ -59,4 +59,4 @@ Rules:
   When grouping, use 3–5 groups with plain names (e.g. Fundamentals, Architecture, Data, Operations), each a `##` heading. Keep each item's **original number and timestamp** in its heading, and keep items within a group in video order. The **Contents table stays in video order**: it is the map back to the video. Say in the overview that the items are grouped by theme.
 - Promotional segments (courses, sponsors, discount codes) get one line in the recap, never their own section.
 - Keep the video's numbering when it has one (`01 · HTTP & APIs`); otherwise number the topics yourself.
-- Image alt text names what the image shows (`![Race condition animation](assets/05-race-condition.gif)`).
+- Image alt text names what the image shows (`![Race condition animation](assets/PsM_4WTuI8Y_05-race-condition_6m42s.gif)`).

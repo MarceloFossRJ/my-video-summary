@@ -15,11 +15,13 @@ It's built on the [watch](https://github.com/bradautomates/claude-video) plugin,
 └── dont-attend-a-backend-interview-before-watching-this-video/
     ├── dont-attend-a-backend-interview-before-watching-this-video-summary.md
     └── assets/
-        ├── 00-small-failures-cascade.jpg
-        ├── 01-status-codes.jpg
-        ├── 05-race-condition.gif
+        ├── PsM_4WTuI8Y_00-small-failures-cascade_0m12s.jpg
+        ├── PsM_4WTuI8Y_01-status-codes_1m05s.jpg
+        ├── PsM_4WTuI8Y_05-race-condition_6m42s.gif
         └── …
 ```
+
+Asset names carry the video ID, the topic and the video time they were taken from, so assets from different summaries never collide when you copy them into one folder, such as an Obsidian attachments folder.
 
 Each summary has these sections:
 - **Header:** title, channel, length and source link, plus the focus if you gave one.
@@ -85,14 +87,14 @@ Your answers are saved through watch's own `setup.py`, in `~/.config/watch/.env`
 ## How it works
 
 1. `scripts/preflight.py` checks whether watch is installed, whether it has been set up, and which tools are available.
-2. `scripts/caption_lang.py` picks the caption track for the video's spoken language. YouTube marks AI caption tracks in many languages as "original", and watch's automatic choice can then pick the wrong one. watch's `watch.py` then runs, and its report is saved to a file in a temporary working folder.
+2. `scripts/video_info.py` looks up the video ID (used to name the images) and picks the caption track for the video's spoken language. YouTube marks AI caption tracks in many languages as "original", and watch's automatic choice can then pick the wrong one. watch's `watch.py` then runs, and its report is saved to a file in a temporary working folder.
 3. `scripts/transcript.py` merges the repeated lines of auto-captions into readable 30-second blocks.
 4. `scripts/media.py` does all the image work:
    - `sheet`: review sheets, with a printed grid map of the time and file behind each tile
    - `slides`: finds every slide segment in long videos by frame brightness
    - `still`: full-size screenshots
    - `gif`: GIFs that stay under 1 MB, with `--crop` to keep only the slide panel in picture-in-picture videos
-5. Claude views every screenshot and retakes any that are blank or caught mid-animation. Then it writes the summary, checks that every image link points to a real file, and deletes the working folder.
+5. Claude views every screenshot, retakes any that are blank or caught mid-animation, and drops duplicates: two stills of the same slide, or a still that only repeats a GIF. Then it writes the summary, checks that every image link points to a real file, and deletes the working folder.
 
 ## Privacy
 

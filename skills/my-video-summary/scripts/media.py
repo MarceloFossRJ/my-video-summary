@@ -20,12 +20,22 @@
       (n, start, end, grab). Default threshold: Otsu split of the brightness
       histogram. Default polarity: dark (dark slides, bright camera).
 
-  media.py still VIDEO TIME OUT.jpg [--width 1280] [--crop SIDE[:FRAC]|W:H:X:Y]
-      Grab one full-resolution frame at TIME (SS, MM:SS, or decimal seconds).
+  media.py still VIDEO TIME STEM [--id=VIDEO_ID] [--width 1280] [--crop SIDE[:FRAC]|W:H:X:Y]
+      Grab one full-resolution frame at TIME (SS, M:SS or H:MM:SS, decimals
+      allowed). Prints the path it wrote.
 
-  media.py gif VIDEO START DURATION OUT.gif [--max-bytes 1000000] [--crop ...]
+  media.py gif VIDEO START DURATION STEM [--id=VIDEO_ID] [--max-bytes 1000000] [--crop ...]
       Cut a palette-optimised GIF. Steps down width/fps until it fits the budget
-      and prints the final size; exits 3 when even the smallest setting is over.
+      and prints the path and final size; exits 3 when even the smallest
+      setting is over.
+
+  Asset names (still and gif): STEM is a path without extension, such as
+  assets/03-caching. The file is written as
+  <dir>/<VIDEO_ID>_<name>_<M>m<SS>s.jpg|.gif, using TIME or START as the
+  video time (minutes may pass 59: 75m12s). VIDEO_ID is cleaned for file
+  names ([A-Za-z0-9_-], others become "-", at most 32 characters); without
+  --id the prefix is left out. A .jpg/.gif already on STEM is dropped.
+  Pass the ID as --id=VALUE: YouTube IDs can start with "-".
       --crop keeps only part of the frame (e.g. the slide panel of a
       picture-in-picture layout): left|right|top|bottom[:FRAC] keeps that
       side's FRAC of the frame (default 0.65); W:H:X:Y is an explicit pixel crop.
@@ -42,7 +52,11 @@ import tempfile
 
 
 def run(cmd):
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    """Run an ffmpeg command; on failure exit 1 with ffmpeg's own message, not a traceback."""
+    out = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    if out.returncode:
+        detail = (out.stderr.strip().splitlines() or ["no output"])[-1]
+        sys.exit(f"{cmd[0]} failed (exit {out.returncode}): {detail}")
 
 
 def crop_filter(spec):
@@ -70,6 +84,26 @@ def fmt(sec):
     return f"{sec // 60}:{sec % 60:02d}"
 
 
+def seconds(time):
+    """Seconds in a video time: SS, M:SS or H:MM:SS, each with optional decimals.
+    Used as an argparse type, so bad input is a clean usage error (exit 2)."""
+    try:
+        total = 0.0
+        for part in str(time).split(":"):
+            total = total * 60 + float(part)
+    except ValueError:
+        total = -1
+    if total < 0:
+        raise argparse.ArgumentTypeError(f"expected a video time (SS, M:SS or H:MM:SS), got {time!r}")
+    return total
+
+
+def time_tag(sec):
+    """A video time as written in file names: <M>m<SS>s (minutes may pass 59)."""
+    sec = int(sec)
+    return f"{sec // 60}m{sec % 60:02d}s"
+
+
 # ---------- sheet ----------
 
 def report_frames(report):
@@ -92,8 +126,7 @@ def sheet(args):
     if args.from_report:
         for path, t in report_frames(args.from_report):
             images.append(path)
-            parts = [int(p) for p in t.split(":")]
-            known[path] = fmt(sum(p * 60 ** i for i, p in enumerate(reversed(parts))))
+            known[path] = fmt(seconds(t))
     if args.from_dir:
         images += sorted(glob.glob(os.path.join(args.from_dir, "*.jpg")))
     images += list(args.images)
@@ -188,7 +221,7 @@ def slides(args):
     for n, (a, b) in enumerate(segs, 1):
         grab = max(a, b - args.every)  # last sample that was still a slide
         sec = int(grab)
-        name = f"slide_{n:03d}_{sec // 60}m{sec % 60:02d}s.jpg"
+        name = f"slide_{n:03d}_{time_tag(sec)}.jpg"
         run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{grab:.2f}", "-i", args.video,
              "-frames:v", "1", "-vf", f"scale={args.width}:-2", "-q:v", "4",
              os.path.join(args.outdir, name)])
@@ -204,25 +237,43 @@ def slides(args):
 
 # ---------- still / gif ----------
 
+def clean_id(raw):
+    """Make an ID safe in a file name: keep [A-Za-z0-9_-], others become "-", max 32 characters.
+    Same rule as video_info.py (scripts share no module; see AGENTS.md)."""
+    return re.sub(r"[^A-Za-z0-9_-]", "-", raw)[:32]
+
+
+def asset_path(stem, ext, sec, video_id):
+    """<dir>/<video_id>_<name>_<M>m<SS>s<ext> for an asset taken at `sec` seconds."""
+    base, given = os.path.splitext(stem)
+    if given.lower() in (".jpg", ".gif"):
+        stem = base
+    folder, name = os.path.split(stem)
+    prefix = f"{clean_id(video_id)}_" if video_id else ""
+    return os.path.join(folder, f"{prefix}{name}_{time_tag(sec)}{ext}")
+
+
 def still(args):
+    out = asset_path(args.stem, ".jpg", args.time, args.id)
     vf = crop_filter(args.crop) + f"scale='min({args.width},iw)':-2"
     run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(args.time), "-i", args.video,
-         "-frames:v", "1", "-vf", vf, "-q:v", "3", args.out])
-    print(args.out)
+         "-frames:v", "1", "-vf", vf, "-q:v", "3", out])
+    print(out)
 
 
 def gif(args):
+    out = asset_path(args.stem, ".gif", args.start, args.id)
     crop = crop_filter(args.crop)
     for width, fps, colors in ((720, 10, 96), (640, 10, 64), (560, 8, 64), (480, 8, 48), (400, 6, 32)):
         vf = (f"{crop}fps={fps},scale={width}:-1:flags=lanczos,split[a][b];"
               f"[a]palettegen=max_colors={colors}[p];[b][p]paletteuse=dither=bayer:bayer_scale=4")
         run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(args.start), "-t", str(args.duration),
-             "-i", args.video, "-vf", vf, args.out])
-        size = os.path.getsize(args.out)
+             "-i", args.video, "-vf", vf, out])
+        size = os.path.getsize(out)
         if size <= args.max_bytes:
-            print(f"{args.out} {size} bytes ({width}px, {fps}fps)")
+            print(f"{out} {size} bytes ({width}px, {fps}fps)")
             return
-    print(f"{args.out} {size} bytes: over budget even at 400px/6fps; shorten the clip or add --crop",
+    print(f"{out} {size} bytes: over budget even at 400px/6fps; shorten the clip or add --crop",
           file=sys.stderr)
     sys.exit(3)
 
@@ -244,13 +295,13 @@ def main():
     s.add_argument("--width", type=int, default=400)
     s.set_defaults(fn=slides)
 
-    s = sub.add_parser("still"); s.add_argument("video"); s.add_argument("time"); s.add_argument("out")
-    s.add_argument("--width", type=int, default=1280); s.add_argument("--crop")
+    s = sub.add_parser("still"); s.add_argument("video"); s.add_argument("time", type=seconds); s.add_argument("stem")
+    s.add_argument("--width", type=int, default=1280); s.add_argument("--crop"); s.add_argument("--id")
     s.set_defaults(fn=still)
 
-    s = sub.add_parser("gif"); s.add_argument("video"); s.add_argument("start"); s.add_argument("duration")
-    s.add_argument("out"); s.add_argument("--max-bytes", type=int, default=1_000_000)
-    s.add_argument("--crop"); s.set_defaults(fn=gif)
+    s = sub.add_parser("gif"); s.add_argument("video"); s.add_argument("start", type=seconds)
+    s.add_argument("duration"); s.add_argument("stem"); s.add_argument("--max-bytes", type=int, default=1_000_000)
+    s.add_argument("--crop"); s.add_argument("--id"); s.set_defaults(fn=gif)
 
     args = ap.parse_args()
     args.fn(args)
