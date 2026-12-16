@@ -136,6 +136,57 @@ tags:""")
                 self.assertNotIn("Traceback", stderr)
                 self.assertEqual(len(stderr.strip().splitlines()), 1)
                 self.assertEqual(self.result(), BODY)
+    def test_bad_metadata_never_empties_the_summary(self):
+        with open(os.path.join(self.dir, "meta.json"), "w", encoding="utf-8") as fh:
+            fh.write('{"title": "a\\ud800", "source": "s"}')  # a lone surrogate: valid JSON, unwritable text
+        _, stderr, code = self.run_script()
+        self.assertEqual(code, 2)
+        self.assertNotIn("Traceback", stderr)
+        self.assertEqual(self.result(), BODY)
+
+    def test_a_never_unknown_key_left_empty_is_a_clean_error(self):
+        cases = [("no title anywhere", {**META, "title": None}, "- **Uploader:** u\n", "text"),
+                 ("no source", {**META, "source": None}, REPORT, "text"),
+                 ("empty description", META, REPORT, " \n\n "),
+                 ("meta not an object", [1, 2], REPORT, "text")]
+        for name, meta, report, description in cases:
+            with self.subTest(name):
+                self.setUp()
+                self.write("meta.json", json.dumps(meta))
+                self.write("report.md", report)
+                self.write("description.txt", description)
+                _, stderr, code = self.run_script()
+                self.assertEqual(code, 2)
+                self.assertNotIn("Traceback", stderr)
+                self.assertEqual(len(stderr.strip().splitlines()), 1)
+                self.assertEqual(self.result(), BODY)
+
+    def test_a_channel_with_nothing_linkable_counts_as_unknown(self):
+        self.write("meta.json", json.dumps({**META, "channel": "#|^"}))
+        self.run_script()
+        self.assertIn('\nauthor:\n  - "[[Report Uploader]]"\n', self.result())
+        self.setUp()
+        self.write("meta.json", json.dumps({**META, "channel": "#|^"}))
+        self.write("report.md", "- **Title:** t\n- **Uploader:** [|]\n")
+        self.run_script()
+        self.assertIn("\nauthor:\npublished: 2026-07-23\n", self.result())
+
+    def test_the_summary_keeps_its_permissions(self):
+        os.chmod(self.summary, 0o644)
+        self.run_script()
+        self.assertEqual(os.stat(self.summary).st_mode & 0o777, 0o644)
+
+    def test_a_leading_rule_without_front_matter_is_body(self):
+        body = "---\n\n# Intro\n\nkeep me\n\n---\n\n## Rest\n"
+        self.write("x-summary.md", body)
+        self.run_script()
+        self.assertTrue(self.result().endswith("tags:\n---\n\n" + body))
+
+    def test_an_empty_leading_block_is_replaced(self):
+        self.write("x-summary.md", "---\n---\n\n" + BODY)
+        self.run_script()
+        self.assertEqual(self.result().count("---\n"), 2)
+        self.assertTrue(self.result().endswith("tags:\n---\n\n" + BODY))
 
 # First paragraph of PsM_4WTuI8Y's video description (445 characters on one line), and the spec's
 # worked result: cut at its last sentence end within 400 characters (251 characters).
@@ -166,6 +217,11 @@ class Description(FrontMatterCase):
         self.assertEqual(result, ("word " * 80).rstrip() + "…")
         self.assertEqual(len(result), 400)
 
+    def test_a_period_inside_a_number_at_the_limit_is_not_a_sentence_end(self):
+        text = "word " * 79 + "abc1.2 and more words after the limit"
+        self.assertEqual(text[399], ".")
+        self.assertEqual(self.description_written(text), ("word " * 79).rstrip() + "…")
+
     def test_short_text_is_joined_onto_one_line(self):
         self.assertEqual(self.description_written("  Two\nlines,   one   line.\n"), "Two lines, one line.")
 
@@ -182,6 +238,12 @@ class Yaml(FrontMatterCase):
         self.assertEqual(loaded["published"], ["Date", "2026-07-23"])
         self.assertEqual(loaded["created"], ["Date", TODAY])
         self.assertEqual(loaded["tags"], ["NilClass", None])
+
+    def test_control_characters_load_back_unchanged(self):
+        title = "a\x7fb\x81c\x85d\u2028e\ufefff"
+        self.write("meta.json", json.dumps({**META, "title": title}))
+        self.run_script()
+        self.assertEqual(load_yaml(self.result())["title"], ["String", title])
 
 
 if __name__ == "__main__":
