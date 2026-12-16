@@ -64,7 +64,7 @@ Example: `dQw4w9WgXcQ_03-caching_12m34s.jpg`, `dQw4w9WgXcQ_08-race_4m10s.gif`.
 In `references/media.md`, reject:
 
 - a still showing the **same slide or screen** as another still (stills review step, on the review sheet), and
-- a still that only repeats a frame of the **GIF for the same topic** (GIFs section, once the GIF exists: its opening frame is grabbed into the work dir and viewed beside the still, since GIFs never appear on the stills review sheet).
+- a still that only repeats a frame of the **GIF for the same topic** (GIFs section, once the GIF exists: its opening and closing frames are grabbed into the work dir and viewed beside the still, since GIFs never appear on the stills review sheet; a build-up GIF ends on the fully built moment a still would capture).
 
 Keep the one that best fits its topic; drop the other or retake it at a moment that shows something new.
 
