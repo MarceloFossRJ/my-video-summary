@@ -15,11 +15,13 @@ It's built on the [watch](https://github.com/bradautomates/claude-video) plugin,
 └── dont-attend-a-backend-interview-before-watching-this-video/
     ├── dont-attend-a-backend-interview-before-watching-this-video-summary.md
     └── assets/
-        ├── 00-small-failures-cascade.jpg
-        ├── 01-status-codes.jpg
-        ├── 05-race-condition.gif
+        ├── PsM_4WTuI8Y_00-small-failures-cascade_0m12s.jpg
+        ├── PsM_4WTuI8Y_01-status-codes_1m05s.jpg
+        ├── PsM_4WTuI8Y_05-race-condition_6m42s.gif
         └── …
 ```
+
+Image names carry the video ID, the topic and the video time they were taken from (`<video-id>_<nn>-<topic>_<M>m<SS>s`), so assets from different summaries never collide when you copy them into one folder, such as an Obsidian attachments folder.
 
 Each summary has these sections:
 - **Header:** title, channel, length and source link, plus the focus if you gave one.
