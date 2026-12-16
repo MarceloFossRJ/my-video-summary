@@ -37,6 +37,7 @@ Rename `scripts/caption_lang.py` to `scripts/video_info.py` (`git mv`, to keep h
 - Apply the same ID cleanup rule as #1 (share nothing; both scripts are standalone stdlib, so a small duplicated helper is fine).
 - Print the final path (`gif` keeps its size/width/fps suffix and exit code 3).
 - Update the usage docstring at the top of `media.py`.
+- Tests: `tests/test_media.py`, driving `still`/`gif` as commands with real ffmpeg on a generated test-pattern clip (skipped without ffmpeg).
 
 **Done when:**
 - `media.py still v.mp4 754 assets/03-caching --id dQw4w9WgXcQ` writes `assets/dQw4w9WgXcQ_03-caching_12m34s.jpg`.
@@ -52,7 +53,7 @@ Rename `scripts/caption_lang.py` to `scripts/video_info.py` (`git mv`, to keep h
 
 - `SKILL.md` step 6: the missing-file and unreferenced-asset checks still work with the new names; confirm, don't change, unless they break.
 - `references/media.md`:
-  - Stills step 2 and the GIFs section: new commands with `--id "$VIDEO_ID"` and a stem; describe the name format.
+  - Stills step 2 and the GIFs section: new commands with `--id="$VIDEO_ID"` (the `=` form: IDs can start with `-`) and a stem; describe the name format.
   - Stills step 3: the review-sheet glob still matches (`assets/*.jpg`).
   - Stills step 4: add the duplicate rule (same slide as another still; repeats a neighbouring GIF).
   - Note that a retake produces a new name and the old file is swept in step 6.

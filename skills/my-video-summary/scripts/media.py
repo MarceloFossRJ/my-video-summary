@@ -20,12 +20,22 @@
       (n, start, end, grab). Default threshold: Otsu split of the brightness
       histogram. Default polarity: dark (dark slides, bright camera).
 
-  media.py still VIDEO TIME OUT.jpg [--width 1280] [--crop SIDE[:FRAC]|W:H:X:Y]
-      Grab one full-resolution frame at TIME (SS, MM:SS, or decimal seconds).
+  media.py still VIDEO TIME STEM [--id=VIDEO_ID] [--width 1280] [--crop SIDE[:FRAC]|W:H:X:Y]
+      Grab one full-resolution frame at TIME (SS, M:SS or H:MM:SS, decimals
+      allowed). Prints the path it wrote.
 
-  media.py gif VIDEO START DURATION OUT.gif [--max-bytes 1000000] [--crop ...]
+  media.py gif VIDEO START DURATION STEM [--id=VIDEO_ID] [--max-bytes 1000000] [--crop ...]
       Cut a palette-optimised GIF. Steps down width/fps until it fits the budget
-      and prints the final size; exits 3 when even the smallest setting is over.
+      and prints the path and final size; exits 3 when even the smallest
+      setting is over.
+
+  Asset names (still and gif): STEM is a path without extension, such as
+  assets/03-caching. The file is written as
+  <dir>/<VIDEO_ID>_<name>_<M>m<SS>s.jpg|.gif, using TIME or START as the
+  video time (minutes may pass 59: 75m12s). VIDEO_ID is cleaned for file
+  names ([A-Za-z0-9_-], others become "-", at most 32 characters); without
+  --id the prefix is left out. A .jpg/.gif already on STEM is dropped.
+  Pass the ID as --id=VALUE: YouTube IDs can start with "-".
       --crop keeps only part of the frame (e.g. the slide panel of a
       picture-in-picture layout): left|right|top|bottom[:FRAC] keeps that
       side's FRAC of the frame (default 0.65); W:H:X:Y is an explicit pixel crop.
@@ -204,7 +214,33 @@ def slides(args):
 
 # ---------- still / gif ----------
 
+def seconds(time):
+    """Seconds in a time argument: SS, M:SS or H:MM:SS, each with optional decimals."""
+    total = 0.0
+    for part in str(time).split(":"):
+        total = total * 60 + float(part)
+    return total
+
+
+def clean_id(raw):
+    """Make an ID safe in a file name: keep [A-Za-z0-9_-], others become "-", max 32 characters.
+    Same rule as video_info.py (scripts share no module; see AGENTS.md)."""
+    return re.sub(r"[^A-Za-z0-9_-]", "-", raw)[:32]
+
+
+def asset_path(stem, ext, time, video_id):
+    """<dir>/<video_id>_<name>_<M>m<SS>s<ext> for an asset taken at `time`."""
+    sec = int(seconds(time))
+    base, given = os.path.splitext(stem)
+    if given.lower() in (".jpg", ".gif"):
+        stem = base
+    folder, name = os.path.split(stem)
+    prefix = f"{clean_id(video_id)}_" if video_id else ""
+    return os.path.join(folder, f"{prefix}{name}_{sec // 60}m{sec % 60:02d}s{ext}")
+
+
 def still(args):
+    args.out = asset_path(args.out, ".jpg", args.time, args.id)
     vf = crop_filter(args.crop) + f"scale='min({args.width},iw)':-2"
     run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(args.time), "-i", args.video,
          "-frames:v", "1", "-vf", vf, "-q:v", "3", args.out])
@@ -212,6 +248,7 @@ def still(args):
 
 
 def gif(args):
+    args.out = asset_path(args.out, ".gif", args.start, args.id)
     crop = crop_filter(args.crop)
     for width, fps, colors in ((720, 10, 96), (640, 10, 64), (560, 8, 64), (480, 8, 48), (400, 6, 32)):
         vf = (f"{crop}fps={fps},scale={width}:-1:flags=lanczos,split[a][b];"
@@ -244,13 +281,13 @@ def main():
     s.add_argument("--width", type=int, default=400)
     s.set_defaults(fn=slides)
 
-    s = sub.add_parser("still"); s.add_argument("video"); s.add_argument("time"); s.add_argument("out")
-    s.add_argument("--width", type=int, default=1280); s.add_argument("--crop")
+    s = sub.add_parser("still"); s.add_argument("video"); s.add_argument("time"); s.add_argument("out", metavar="stem")
+    s.add_argument("--width", type=int, default=1280); s.add_argument("--crop"); s.add_argument("--id")
     s.set_defaults(fn=still)
 
     s = sub.add_parser("gif"); s.add_argument("video"); s.add_argument("start"); s.add_argument("duration")
-    s.add_argument("out"); s.add_argument("--max-bytes", type=int, default=1_000_000)
-    s.add_argument("--crop"); s.set_defaults(fn=gif)
+    s.add_argument("out", metavar="stem"); s.add_argument("--max-bytes", type=int, default=1_000_000)
+    s.add_argument("--crop"); s.add_argument("--id"); s.set_defaults(fn=gif)
 
     args = ap.parse_args()
     args.fn(args)

@@ -50,11 +50,12 @@ Example: `dQw4w9WgXcQ_03-caching_12m34s.jpg`, `dQw4w9WgXcQ_08-race_04m10s.gif`.
 
 - `media.py still` and `media.py gif` take **`--id <video-id>`** and an **output stem** instead of a full path:
   ```bash
-  media.py still "$VIDEO" 12:34 assets/03-caching --id "$VIDEO_ID"
+  media.py still "$VIDEO" 12:34 assets/03-caching --id="$VIDEO_ID"
   # → assets/dQw4w9WgXcQ_03-caching_12m34s.jpg
   ```
 - The script applies the cleanup rule to the ID, formats the video time from the time argument (accepting seconds, `M:SS` and `H:MM:SS`), adds the extension (`.jpg` / `.gif`), and **prints the final path** on stdout (the GIF line keeps its size/width/fps details).
 - If the stem already ends in `.jpg` / `.gif`, that extension is dropped before building the name, so old-style calls don't produce `….jpg_12m34s.jpg`.
+- The ID is always passed as `--id=VALUE`: a YouTube ID can start with `-`, and `--id -aB…` would be read as a new option.
 - Without `--id`, the name is `<nn>-<topic>_<M>m<SS>s.<ext>` (video time still added), so a missing ID degrades gracefully.
 - **Retakes**: a retake at a different time gets a different name. The old file loses its link in the summary, and step 6's existing sweep for unreferenced assets deletes it. No new cleanup logic.
 
