@@ -11,7 +11,7 @@ stdout, read by SKILL.md step 2:
                     when watch's default (`auto`) is fine
 
 With --save-meta FILE, also writes the video's metadata for the front matter as JSON
-(see docs/specs/front-matter/spec.md), from the same yt-dlp call:
+(see docs/specs/002-front-matter/spec.md), from the same yt-dlp call:
 
   {"title", "channel", "upload_date", "source", "description"}
 

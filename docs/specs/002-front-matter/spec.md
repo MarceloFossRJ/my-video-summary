@@ -29,7 +29,7 @@ tags:
 
 | Key | Value | When unknown |
 |---|---|---|
-| `title` | The video title from yt-dlp metadata; else the watch report's **Title** (a local file's name) | never unknown |
+| `title` | The video title from yt-dlp metadata; for a local file, its file name **without the extension** (as the video ID does); else the watch report's **Title** | never unknown |
 | `source` | yt-dlp's clean `webpage_url`; else the URL as given. A **local file: its file name only**, never the full path (it would expose the home folder and user name in a file that may be published) | never unknown |
 | `author` | The **channel** as one Obsidian link, `- "[[<channel>]]"`; else the watch report's **Uploader**. Never the speaker | `author:` with nothing after it |
 | `published` | yt-dlp's `upload_date` as `YYYY-MM-DD` | `published:` with nothing after it |

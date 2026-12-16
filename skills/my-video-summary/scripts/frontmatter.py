@@ -7,10 +7,10 @@ Usage: frontmatter.py SUMMARY.md --meta META.json --description DESCRIPTION.txt 
   DESCRIPTION.txt  the description the agent chose (see GLOSSARY.md, "Description")
   REPORT.md        watch's report; its Title and Uploader lines are the fallbacks
 
-Writes, in this order, every key always present (spec: docs/specs/front-matter/spec.md):
+Writes, in this order, every key always present (spec: docs/specs/002-front-matter/spec.md):
 
   ---
-  title: "<title>"                 metadata title, else the report's Title, else a local file's name
+  title: "<title>"                 metadata title, else a local file's name without its extension, else the report's Title
   source: "<url or file name>"
   author:
     - "[[<channel>]]"              the channel, else the report's Uploader; empty when unknown
@@ -93,7 +93,7 @@ def front_matter(meta, description, report):
     if not isinstance(meta, dict):
         raise MissingValue("the metadata file is not a JSON object")
     source = meta.get("source")
-    title = meta.get("title") or report_field(report, "Title") or local_file_title(source)
+    title = meta.get("title") or local_file_title(source) or report_field(report, "Title")
     description = fit(description)
     for key, value in (("title", title), ("source", source), ("description", description)):
         if not value:

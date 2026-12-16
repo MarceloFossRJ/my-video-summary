@@ -15,9 +15,9 @@ It's built on the [watch](https://github.com/bradautomates/claude-video) plugin,
 └── dont-attend-a-backend-interview-before-watching-this-video/
     ├── dont-attend-a-backend-interview-before-watching-this-video-summary.md
     └── assets/
-        ├── PsM_4WTuI8Y_00-small-failures-cascade_0m12s.jpg
-        ├── PsM_4WTuI8Y_01-status-codes_1m05s.jpg
-        ├── PsM_4WTuI8Y_05-race-condition_6m42s.gif
+        ├── PsM_4WTuI8Y_00-small-failures-cascade_0m16s.jpg
+        ├── PsM_4WTuI8Y_03-status-codes_0m52s.jpg
+        ├── PsM_4WTuI8Y_05-race-condition_2m08s.gif
         └── …
 ```
 
@@ -39,6 +39,8 @@ tags:
 ```
 
 The author is the video's channel, as an Obsidian link. The description comes from the video description when that opens with a real account of the content; otherwise Claude writes one. Either way it is a single line in English. `tags` is left empty for you to fill in.
+
+For a local video file, `source` is just the file name, never its full path, so a summary you publish doesn't reveal your home folder or user name. The title is the file name without its extension, and `author` and `published` are left empty.
 
 Each summary has these sections:
 - **Front matter:** the YAML block shown above.

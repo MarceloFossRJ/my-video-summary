@@ -161,6 +161,14 @@ tags:""")
                 self.assertEqual(len(stderr.strip().splitlines()), 1)
                 self.assertEqual(self.result(), BODY)
 
+    def test_a_local_file_title_drops_the_extension_watch_reports(self):
+        self.write("meta.json", json.dumps({"title": None, "channel": None, "upload_date": None,
+                                            "source": "Backend Interview (2026).mp4", "description": None}))
+        self.write("report.md", "- **Title:** Backend Interview (2026).mp4\n- **Duration:** 05:10\n")
+        self.run_script()
+        self.assertIn('\ntitle: "Backend Interview (2026)"\n', self.result())
+        self.assertIn('\nsource: "Backend Interview (2026).mp4"\n', self.result())
+
     def test_a_local_file_without_any_title_uses_its_name(self):
         self.write("meta.json", json.dumps({"title": None, "channel": None, "upload_date": None,
                                             "source": "My Talk (final).mp4", "description": None}))
