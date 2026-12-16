@@ -21,7 +21,7 @@ It's built on the [watch](https://github.com/bradautomates/claude-video) plugin,
         └── …
 ```
 
-Image names carry the video ID, the topic and the video time they were taken from (`<video-id>_<nn>-<topic>_<M>m<SS>s`), so assets from different summaries never collide when you copy them into one folder, such as an Obsidian attachments folder.
+Asset names carry the video ID, the topic and the video time they were taken from, so assets from different summaries never collide when you copy them into one folder, such as an Obsidian attachments folder.
 
 Each summary has these sections:
 - **Header:** title, channel, length and source link, plus the focus if you gave one.
@@ -94,7 +94,7 @@ Your answers are saved through watch's own `setup.py`, in `~/.config/watch/.env`
    - `slides`: finds every slide segment in long videos by frame brightness
    - `still`: full-size screenshots
    - `gif`: GIFs that stay under 1 MB, with `--crop` to keep only the slide panel in picture-in-picture videos
-5. Claude views every screenshot and retakes any that are blank or caught mid-animation. Then it writes the summary, checks that every image link points to a real file, and deletes the working folder.
+5. Claude views every screenshot, retakes any that are blank or caught mid-animation, and drops duplicates: two stills of the same slide, or a still that only repeats a GIF. Then it writes the summary, checks that every image link points to a real file, and deletes the working folder.
 
 ## Privacy
 
