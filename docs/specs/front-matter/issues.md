@@ -8,7 +8,8 @@ Implementation breakdown for [spec.md](spec.md). Do them in order; each one leav
 
 **Blocked by:** nothing
 
-- Add an optional `--save-meta FILE` (switch the script to `argparse`; the single positional SOURCE stays).
+- Add an optional `--save-meta FILE`; the single positional SOURCE stays. Arguments are hand-parsed, not argparse, so misuse still prints the usage line and exits 0, and a SOURCE starting with `-` is still a source.
+- `channel` is yt-dlp's `channel` only (null when absent), never `uploader`; the Uploader fallback belongs to `frontmatter.py`.
 - Write `{"title", "channel", "upload_date", "source", "description"}` as JSON. `source`: `webpage_url` → URL as given (with `https://` when it had no scheme) → a local file's name. Other keys `null` when unknown.
 - Always write the file, also when metadata fails or SOURCE is a local file. A failure to write it is a note on stderr; stdout and the exit code (0) are unchanged.
 - Update the module docstring.

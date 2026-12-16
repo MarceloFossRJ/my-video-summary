@@ -10,7 +10,7 @@ stdout, read by SKILL.md step 2:
   sub_lang=<track>  value for watch's `--sub-lang` (e.g. `en-orig`), or empty
                     when watch's default (`auto`) is fine
 
-With --save-meta FILE, also writes the front matter's metadata as JSON
+With --save-meta FILE, also writes the video's metadata for the front matter as JSON
 (see docs/specs/front-matter/spec.md), from the same yt-dlp call:
 
   {"title", "channel", "upload_date", "source", "description"}
@@ -19,8 +19,8 @@ source is yt-dlp's webpage_url, else the URL as given, else a local file's
 name (never its path). Other keys are null when unknown. The file is always
 written, also when metadata fails.
 
-Reasons go to stderr. Always exits 0 for any SOURCE, so a failure here
-(including one writing FILE) never blocks a run.
+Reasons go to stderr. Always exits 0, so a failure here (including misuse,
+or one writing FILE) never blocks a run.
 
 Video ID: yt-dlp's `id` field. When the metadata lookup fails (offline,
 HTTP 429), a YouTube URL's ID is read from the URL itself and any other URL
@@ -37,7 +37,6 @@ video's language in yt-dlp metadata: YouTube's own speech recognition.
 
 Stdlib only; needs yt-dlp on PATH for URLs.
 """
-import argparse
 import json
 import os
 import re
@@ -125,11 +124,11 @@ def emit(video_id, sub_lang):
 
 
 def save_meta(path, info, source):
-    """Write the fields the front matter needs as JSON to path."""
+    """Write the video's metadata for the front matter as JSON to path."""
     info = info or {}
     meta = {
         "title": info.get("title"),
-        "channel": info.get("channel") or info.get("uploader"),
+        "channel": info.get("channel"),  # never the uploader: see GLOSSARY.md, "Channel"
         "upload_date": info.get("upload_date"),
         "source": info.get("webpage_url") or source,
         "description": info.get("description"),
@@ -141,18 +140,31 @@ def save_meta(path, info, source):
         note(f"could not save metadata to {path} ({exc.strerror})")
 
 
-def main():
-    ap = argparse.ArgumentParser(description="Print the video ID and caption track for SOURCE.")
-    ap.add_argument("source")
-    ap.add_argument("--save-meta", metavar="FILE", help="also write the front matter's metadata as JSON")
-    args = ap.parse_args()
-    source = args.source
+def parse_args(argv):
+    """(source, save_meta_path) from argv, or None on misuse. Hand-parsed rather than
+    argparse so misuse exits 0 and a SOURCE starting with "-" is still a source."""
+    save, rest, i = None, [], 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg == "--save-meta" and i + 1 < len(argv):
+            save, i = argv[i + 1], i + 2
+            continue
+        if arg.startswith("--save-meta="):
+            save = arg.split("=", 1)[1]
+        elif arg in ("-h", "--help"):
+            return None
+        else:
+            rest.append(arg)
+        i += 1
+    return (rest[0], save) if len(rest) == 1 else None
+
+
+def lookup(source):
+    """(video ID, caption track, yt-dlp metadata or None, source for the front matter)."""
     if os.path.isfile(source):  # a local file: no host, no network
         note("local file; using its name as the video ID")
-        emit(os.path.splitext(os.path.basename(source))[0], None)
-        if args.save_meta:
-            save_meta(args.save_meta, None, os.path.basename(source))  # never the full path
-        return
+        name = os.path.basename(source)  # never the full path
+        return os.path.splitext(name)[0], None, None, name
     url = source if "://" in source else f"https://{source}"
     is_youtube = bool(YOUTUBE.match(url))
     info = metadata(url)
@@ -165,9 +177,19 @@ def main():
         sub_lang, reason = choose(info)
         note(reason)
     candidates = [(info or {}).get("id"), youtube_id(url) if is_youtube else "", last_segment(url)]
-    emit(next((c for c in candidates if c), ""), sub_lang)
-    if args.save_meta:
-        save_meta(args.save_meta, info, url)
+    return next((c for c in candidates if c), ""), sub_lang, info, url
+
+
+def main():
+    parsed = parse_args(sys.argv[1:])
+    if parsed is None:
+        print(__doc__.strip().splitlines()[2], file=sys.stderr)  # usage line
+        return
+    source, save_path = parsed
+    video_id, sub_lang, info, meta_source = lookup(source)
+    emit(video_id, sub_lang)
+    if save_path:
+        save_meta(save_path, info, meta_source)
 
 
 if __name__ == "__main__":
